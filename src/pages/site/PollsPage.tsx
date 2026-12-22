@@ -164,7 +164,7 @@ function NewPoll({ onDone }: { onDone: () => void }) {
                   {x.options.map((o, j) => (
                     <div key={j} className="row" style={{ gap: "var(--s-2)", flexWrap: "nowrap" }}>
                       <input aria-label={`${i + 1}. soru, ${j + 1}. seçenek`} className="field__input" style={{ flex: 1, minWidth: 0 }} maxLength={100} value={o} onChange={(e) => upQ(i, { options: x.options.map((y, k) => (k === j ? e.target.value : y)) })} />
-                      <button className="btn btn--ghost btn--sm" type="button" aria-label={`${j + 1}. seçeneği kaldır`} disabled={x.options.length <= 2} onClick={() => upQ(i, { options: x.options.filter((_, k) => k !== j) })}><Trash2 aria-hidden="true" /></button>
+                      <button className="btn btn--ghost btn--sm" type="button" aria-label={`${j + 1}. seçeneği kaldır`} title={`${j + 1}. seçeneği kaldır`} disabled={x.options.length <= 2} onClick={() => upQ(i, { options: x.options.filter((_, k) => k !== j) })}><Trash2 aria-hidden="true" /></button>
                     </div>
                   ))}
                   {optErr && <span className="field__error" role="alert">{optErr}</span>}

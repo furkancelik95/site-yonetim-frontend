@@ -221,7 +221,7 @@ export function RuleForm({ rule, initial, types, onDone, resubmitId, actionType 
             <div key={i} className="stack" style={{ gap: "var(--s-2)", border: "1px solid var(--line)", borderRadius: "var(--r-md)", padding: "var(--s-3)" }}>
               <div className="row row--between">
                 <span className="strong">{i + 1}. adım</span>
-                <button className="btn btn--ghost btn--sm" type="button" aria-label={`${i + 1}. adımı kaldır`} disabled={steps.length === 1} onClick={() => setSteps((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
+                <button className="btn btn--ghost btn--sm" type="button" aria-label={`${i + 1}. adımı kaldır`} title={`${i + 1}. adımı kaldır`} disabled={steps.length === 1} onClick={() => setSteps((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
               </div>
               <fieldset className="row" style={{ gap: "var(--s-2) var(--s-4)", border: 0, padding: 0, margin: 0 }}>
                 <legend className="visually-hidden">{i + 1}. adımda onaylayacak roller</legend>
@@ -244,10 +244,12 @@ export function RuleForm({ rule, initial, types, onDone, resubmitId, actionType 
                   </div>
                 )}
               </div>
-              {fieldError(act.error, `steps.${i}`) && <span className="field__error" role="alert">{fieldError(act.error, `steps.${i}`)}</span>}
+              {/* Backend adımları 1'den sayar (steps.1 = ilk adım); 0'dan bakınca hata yanlış adıma düşüyordu (A-FN-02) */}
+              {fieldError(act.error, `steps.${i + 1}`) && <span className="field__error" role="alert">{fieldError(act.error, `steps.${i + 1}`)}</span>}
             </div>
           ))}
           <div><button className="btn btn--sm" type="button" disabled={steps.length >= 5} onClick={() => setSteps((x) => [...x, { roles: ["Yönetim Kurulu Üyesi"], quorum: "majority", count: "" }])}><Plus aria-hidden="true" /> Adım ekle</button></div>
+          {fieldError(act.error, "steps") && <span className="field__error" role="alert">{fieldError(act.error, "steps")}</span>}
         </fieldset>
 
         <div className="grid grid--kpi">

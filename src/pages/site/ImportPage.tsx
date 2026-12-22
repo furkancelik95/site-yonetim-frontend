@@ -60,10 +60,17 @@ function ImportKpis() {
     <div className="grid grid--kpi rise">
       <Kpi label="Tamamlanan aktarım" tone="ok" icon={<CheckCircle2 aria-hidden="true" />} value={complete ? done.length : "—"} note={`${q.data.total} dosya yüklendi`} />
       <Kpi label="Oluşturulan kayıt" icon={<Rows3 aria-hidden="true" />} value={complete ? done.reduce((t, b) => t + b.created_count, 0) : "—"} note="bölüm, araç, bakiye" />
-      <Kpi label="Geri alınabilir" tone={items.some((b) => b.can_rollback) ? "accent" : undefined} icon={<Undo2 aria-hidden="true" />} value={items.filter((b) => b.can_rollback).length} note="7 gün içinde" />
+      <Kpi label="Geri alınabilir" tone={items.some((b) => b.can_rollback) ? "accent" : undefined} icon={<Undo2 aria-hidden="true" />} value={items.filter((b) => b.can_rollback).length} note={blockedNote(done)} />
       <Kpi label="Son aktarım" icon={<History aria-hidden="true" />} value={last ? formatDate(last) : "—"} small note={lastB ? `${importType(lastB.type)} · ${lastB.created_by}` : "henüz yok"} />
     </div>
   );
+}
+
+/** Geri alınamayan aktarımın nedeni KPI'da görünsün (C-07): ör. sonradan tahakkuk kesildi. */
+function blockedNote(done: { can_rollback: boolean; rollback_blocked_by?: string | null }[]): string {
+  const blocked = done.filter((b) => !b.can_rollback && b.rollback_blocked_by);
+  if (blocked.length === 0) return "7 gün içinde";
+  return `${blocked.length} aktarım geri alınamaz: ${blocked[0]!.rollback_blocked_by}`;
 }
 
 function UnitsImport() {

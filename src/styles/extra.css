@@ -58,6 +58,8 @@
   padding: 0; width: min(28rem, calc(100vw - 2rem));
   background: var(--bg-raised); color: var(--fg);
   box-shadow: var(--shadow-lg);
+  /* Tablo hücresinin içinden açılınca nowrap / sağa yaslama miras alınmasın (B-GD-01) */
+  white-space: normal; text-align: left; font-weight: 400;
 }
 .dialog::backdrop { background: rgb(15 23 42 / .5); }
 .dialog__body { padding: var(--s-5); display: grid; gap: var(--s-3); }
@@ -247,3 +249,72 @@ span.num, td.num, .nowrap { white-space: nowrap; }
 }
 .ctx-help__item summary { cursor: pointer; font-weight: 600; font-size: 0.875rem; padding: var(--s-2) 0; }
 .ctx-help__item p { margin: 0 0 var(--s-2); white-space: pre-wrap; font-size: 0.875rem; line-height: 1.55; color: var(--fg-muted); }
+
+/* --- Tıklanır KPI kartı (A-BG-03) ---------------------------------------------------- */
+/* ui-ux: cursor-pointer, 150–300ms hover, görünür odak; hareket azaltmada transform yok */
+a.kpi--link { color: inherit; text-decoration: none; cursor: pointer; }
+a.kpi--link:hover { box-shadow: var(--shadow-md); border-color: var(--line-strong); transform: translateY(-1px); }
+a.kpi--link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a.kpi--link .kpi__label::after { content: "›"; margin-left: auto; color: var(--fg-muted); font-weight: 400; font-size: 1.125rem; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { a.kpi--link:hover { transform: none; } }
+
+/* --- Menü: açılır-kapanır gruplar (A-GN-04) ve favori yıldızı (A-GN-03) -------------- */
+.sidebar__toggle {
+  display: flex; align-items: center; gap: var(--s-2); width: 100%;
+  background: none; border: 0; cursor: pointer; text-align: left;
+  min-height: 32px; border-radius: var(--r-md);
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.sidebar__toggle:hover { color: #fff; background: var(--side-hover); }
+.sidebar__toggle:focus-visible { outline: 2px solid var(--brand-300); outline-offset: 1px; }
+.sidebar__count { margin-left: auto; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.sidebar__chev { width: 14px; height: 14px; flex: 0 0 14px; transition: transform var(--dur) var(--ease); }
+.sidebar__toggle[aria-expanded="false"] .sidebar__chev { transform: rotate(-90deg); }
+.sidebar__group:has(> .sidebar__toggle[aria-expanded="false"]) { margin-bottom: var(--s-1); }
+
+.navrow { position: relative; }
+.navrow .navlink { padding-right: 36px; }
+.navrow__star {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 30px; height: 30px; display: grid; place-items: center;
+  background: none; border: 0; border-radius: var(--r-md); cursor: pointer;
+  color: var(--side-fg-muted); opacity: 0;
+  transition: opacity var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.navrow__star svg { width: 15px; height: 15px; }
+.navrow:hover .navrow__star, .navrow:focus-within .navrow__star { opacity: 1; }
+.navrow__star:hover { color: #fff; background: var(--side-hover); }
+.navrow__star:focus-visible { opacity: 1; outline: 2px solid var(--brand-300); outline-offset: 1px; }
+.navrow__star[aria-pressed="true"] { opacity: 1; color: var(--brand-300); }
+.navrow__star[aria-pressed="true"] svg { fill: currentColor; }
+/* Dokunmatik ekranda hover yok: yıldız hep görünür (ui-ux: yalnız hover'a dayanma) */
+@media (hover: none) { .navrow__star { opacity: .6; } }
+
+/* --- Hızlı bakış: sağdan açılan pencere (A-GN-01 / C-18) ------------------------------ */
+.dialog.sheet {
+  margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh;
+  width: min(30rem, 100vw); border-radius: 0; border-width: 0 0 0 1px;
+  grid-template-rows: auto 1fr auto;
+}
+.dialog.sheet[open] { display: grid; animation: sheet-in 200ms ease-out; }
+@keyframes sheet-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet__head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3);
+  padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--line);
+}
+.sheet__body { overflow-y: auto; padding: var(--s-5); display: grid; gap: var(--s-4); align-content: start; }
+.sheet__foot { border-radius: 0; }
+.sheet__label { font-size: .8125rem; font-weight: 600; color: var(--fg-muted); margin-bottom: var(--s-2); }
+.sheet__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.row--peek[aria-current="true"] > td { background: var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) { .dialog.sheet[open] { animation: none; } }
+
+/* --- Kurulum adım çubuğu (C-17) -------------------------------------------------------- */
+.steps { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s-1); }
+.steps__item { height: 6px; border-radius: var(--full); background: var(--bg-inset); transition: background-color 200ms ease-out; }
+.steps__item--ok { background: var(--ok-solid); }
+.steps__item--current { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.setup-steps__no--ok svg { width: 18px; height: 18px; }
+.setup-steps li[aria-current="step"] { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .steps__item { transition: none; } }
+.text-ok { color: var(--ok-solid); }

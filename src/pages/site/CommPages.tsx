@@ -336,7 +336,7 @@ function InfoCardForm({ c, manage }: { c: InfoCard; manage: boolean }) {
             <div className="row" style={{ gap: "var(--s-2)", alignItems: "flex-end" }}>
               {manage && <PhotoInput label="Kroki" value={p.map} onChange={(v) => setMps((x) => x.map((y, j) => (j === i ? { ...y, map: v } : y)))} />}
               {!manage && p.map && <img src={p.map} alt={`${p.name} krokisi`} style={{ width: 120, borderRadius: 8 }} />}
-              {manage && <button type="button" className="btn btn--ghost btn--sm" aria-label={`${i + 1}. alanı kaldır`} onClick={() => setMps((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
+              {manage && <button type="button" className="btn btn--ghost btn--sm" aria-label={`${i + 1}. alanı kaldır`} title={`${i + 1}. alanı kaldır`} onClick={() => setMps((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
             </div>
           </div>
         ))}
@@ -347,7 +347,7 @@ function InfoCardForm({ c, manage }: { c: InfoCard; manage: boolean }) {
           <div key={i} className="grid grid--kpi" style={{ alignItems: "end" }}>
             <Field label="Ad" error={fieldError(m.error, `phones.${i}.label`)}>{(pp) => <input {...pp} className="field__input" maxLength={40} disabled={!manage} value={p.label} onChange={(e) => setPhones((x) => x.map((y, j) => (j === i ? { ...y, label: e.target.value } : y)))} />}</Field>
             <Field label="Numara" error={fieldError(m.error, `phones.${i}.number`)}>{(pp) => <input {...pp} className="field__input" type="tel" inputMode="tel" disabled={!manage} value={p.number} onChange={(e) => setPhones((x) => x.map((y, j) => (j === i ? { ...y, number: e.target.value } : y)))} />}</Field>
-            {manage && <div><button type="button" className="btn btn--ghost btn--sm" aria-label={`${p.label || i + 1} numarasını kaldır`} onClick={() => setPhones((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button></div>}
+            {manage && <div><button type="button" className="btn btn--ghost btn--sm" aria-label={`${p.label || i + 1} numarasını kaldır`} title={`${p.label || i + 1} numarasını kaldır`} onClick={() => setPhones((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button></div>}
           </div>
         ))}
         {manage && <div><button type="button" className="btn btn--sm" onClick={() => setPhones((x) => [...x, { label: "", number: "" }])}><Plus aria-hidden="true" /> Numara</button></div>}

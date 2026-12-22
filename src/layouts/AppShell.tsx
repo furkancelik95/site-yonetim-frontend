@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 // Test gelen kutusu yalnız geliştirme/demo derlemesinde menüde (backend üretimde 404 döner).
 const SHOW_TEST_INBOX = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === "true";
@@ -65,6 +65,8 @@ import {
   Cog,
   UserCog,
   FileBarChart,
+  ChevronDown,
+  Star,
 } from "lucide-react";
 import { useAuth, useMe } from "../auth/AuthContext";
 import { useMeGet } from "../api/hooks";
@@ -87,11 +89,53 @@ function Item({ to, icon, label, end, external, keepFrom }: { to: string; icon: 
       </a>
     );
   }
+  const fav = useContext(FavContext);
+  const starred = fav?.has(to) ?? false;
   return (
-    <NavLink className="navlink" to={to} end={end} state={keepFrom && from ? { from } : undefined}>
-      {icon} <span>{label}</span>
-    </NavLink>
+    <div className={`navrow${starred ? " navrow--fav" : ""}`}>
+      <NavLink className="navlink" to={to} end={end} state={keepFrom && from ? { from } : undefined}>
+        {icon} <span>{label}</span>
+      </NavLink>
+      {fav && (
+        <button type="button" className="navrow__star" aria-pressed={starred} title={starred ? "Favorilerden çıkar" : "Favorilere ekle"} aria-label={`${label}: ${starred ? "favorilerden çıkar" : "favorilere ekle"}`} onClick={() => fav.toggle(to, label)}>
+          <Star aria-hidden="true" />
+        </button>
+      )}
+    </div>
   );
+}
+
+// --- Favoriler (A-GN-03) -----------------------------------------------------------------
+// Kullanıcının sık kullandığı ekranlar; kullanıcı + site başına bu cihazda saklanır (jeton değil,
+// yalnız menü tercihi). Sunucuda tercih ucu yok; gelirse buradan taşınır.
+type Fav = { to: string; label: string };
+interface FavApi { list: Fav[]; has: (to: string) => boolean; toggle: (to: string, label: string) => void }
+const FavContext = createContext<FavApi | null>(null);
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeJson(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* özel gezinme: yalnız bu oturumda */ }
+}
+
+function useFavorites(key: string): FavApi {
+  const [list, setList] = useState<Fav[]>(() => readJson<Fav[]>(key, []));
+  useEffect(() => { setList(readJson<Fav[]>(key, [])); }, [key]);
+  return {
+    list,
+    has: (to) => list.some((f) => f.to === to),
+    toggle: (to, label) => setList((cur) => {
+      const next = cur.some((f) => f.to === to) ? cur.filter((f) => f.to !== to) : [...cur, { to, label }];
+      writeJson(key, next);
+      return next;
+    }),
+  };
 }
 
 /** Menüdeki site bağlantısında okunmamış bildirim sayısı; yalnız renkle değil sayı ve metinle. */
@@ -105,11 +149,44 @@ export function SiteUnread({ count }: { count: number }) {
   );
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+// --- Açılır-kapanır menü grupları (A-GN-04) ----------------------------------------------
+// Etkin ekranı içeren grup her zaman açık başlar; kullanıcının açıp kapadığı bu cihazda hatırlanır.
+const NAV_KEY = "sy:nav:open";
+
+function Group({ label, children, collapsible = true }: { label: string; children: ReactNode; collapsible?: boolean }) {
+  const loc = useLocation();
+  const items = Children.toArray(children).filter(isValidElement);
+  const active = items.some((c) => {
+    const to = (c.props as { to?: string }).to;
+    return !!to && (loc.pathname === to || loc.pathname.startsWith(to + "/"));
+  });
+  const [open, setOpen] = useState<boolean>(() => readJson<Record<string, boolean>>(NAV_KEY, {})[label] ?? false);
+  useEffect(() => { if (active) setOpen(true); }, [active]);
+  if (items.length === 0) return null;
+  if (!collapsible) {
+    return (
+      <div className="sidebar__group">
+        <div className="sidebar__label" data-label={label}>{label}</div>
+        {children}
+      </div>
+    );
+  }
+  const id = `nav-${label.toLocaleLowerCase("tr-TR").replace(/[^a-z0-9çğıöşü]+/g, "-")}`;
+  function toggle() {
+    setOpen((v) => {
+      const saved = readJson<Record<string, boolean>>(NAV_KEY, {});
+      writeJson(NAV_KEY, { ...saved, [label]: !v });
+      return !v;
+    });
+  }
   return (
     <div className="sidebar__group">
-      <div className="sidebar__label">{label}</div>
-      {children}
+      <button type="button" className="sidebar__label sidebar__toggle" data-label={label} aria-expanded={open} aria-controls={id} onClick={toggle}>
+        <span>{label}</span>
+        <span className="sidebar__count" aria-hidden="true">{items.length}</span>
+        <ChevronDown aria-hidden="true" className="sidebar__chev" />
+      </button>
+      <div id={id} hidden={!open}>{children}</div>
     </div>
   );
 }
@@ -118,106 +195,102 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 function SiteNav({ ctx }: { ctx: SiteCtx }) {
   const { site, can, shows } = ctx;
   const base = `/s/${site.slug}`;
-  const ops =
-    shows(M.packages, P.packages) ||
-    shows(M.visitors, P.visitors) ||
-    shows(M.visitors, P.securityIncidents) ||
-    shows(M.requests, P.requestsRead) ||
-    shows(M.requests, P.requestsAssigned) ||
-    can(P.requestsAssigned) ||
-    shows(M.announcements, P.announcementsRead) ||
-    can(P.modulesManage) ||
-    can(P.membersManage) ||
-    can(P.peopleManage) ||
-    can(P.auditRead);
   // Toplantı, anket ve personel ayrı modüller (general-assembly, surveys, staff); kapalıysa menüde yok
   const meetings = shows(M.generalAssembly, P.meetingsRead);
   const surveys = shows(M.surveys, P.announcementsRead);
   const staff = shows(M.staff, P.peopleRead);
+  const me = useMe();
+  const fav = useFavorites(`sy:fav:${me.user_id}:${site.slug}`);
   return (
-    <>
-      <Group label={site.name}>
+    <FavContext.Provider value={fav}>
+      {fav.list.length > 0 && (
+        <Group label="Favoriler" collapsible={false}>
+          {fav.list.map((f) => <Item key={f.to} to={f.to} icon={<Star aria-hidden="true" />} label={f.label} end={f.to === base} />)}
+        </Group>
+      )}
+      <Group label={site.name} collapsible={false}>
         {can(P.financeRead) && <Item to={base} end icon={<LayoutDashboard aria-hidden="true" />} label="Bugün" />}
+      </Group>
+      <Group label={"Yapı ve kişiler"}>
         {can(P.unitsRead) && <Item to={`${base}/daireler`} icon={<Building2 aria-hidden="true" />} label="Daireler" />}
         {can(P.unitsManage) && <Item to={`${base}/yapi`} icon={<Layers aria-hidden="true" />} label="Yapı" />}
         {can(P.peopleRead) && <Item to={`${base}/kisiler`} icon={<Contact aria-hidden="true" />} label="Kişiler" />}
         {can(P.unitsRead) && <Item to={`${base}/araclar`} icon={<Car aria-hidden="true" />} label="Araçlar" />}
+        {can(P.peopleManage) && <Item to={`${base}/kayit-basvurulari`} icon={<UserPlus aria-hidden="true" />} label="Sakin Kaydı" />}
+        {can(P.unitsManage) && <Item to={`${base}/iceri-aktar`} icon={<FileSpreadsheet aria-hidden="true" />} label="İçeri Aktar" />}
+      </Group>
+      <Group label={"Finans"}>
         {can(P.financeRead) && <Item to={`${base}/borclular`} icon={<AlertTriangle aria-hidden="true" />} label="Borçlular" />}
         {can(P.paymentRecord) && <Item to={`${base}/tahsilat`} icon={<Wallet aria-hidden="true" />} label="Tahsilat" />}
         {can(P.paymentRecord) && can(P.cashManage) && <Item to={`${base}/banka-aktarim`} icon={<ArrowDownToLine aria-hidden="true" />} label="Banka Aktarımı" />}
         {can(P.financeRead) && <Item to={`${base}/tahakkuk`} icon={<ClipboardList aria-hidden="true" />} label="Tahakkuk" />}
         {can(P.financeRead) && <Item to={`${base}/isletme-projesi`} icon={<Receipt aria-hidden="true" />} label="İşletme Projesi" />}
+        {can(P.cashRead) && <Item to={`${base}/kasa`} icon={<Landmark aria-hidden="true" />} label="Kasa ve Banka" />}
+        {can(P.financeRead) && <Item to={`${base}/aidat-kurallari`} icon={<Scale aria-hidden="true" />} label="Aidat Kuralları" />}
+        {can(P.financeRead) && <Item to={`${base}/odeme-planlari`} icon={<CalendarRange aria-hidden="true" />} label="Ödeme Planları" />}
+        {can(P.financeRead) && <Item to={`${base}/ek-ucretler`} icon={<ReceiptText aria-hidden="true" />} label="Dönem Dışı Ücretler" />}
+        {can(P.financeRead) && <Item to={`${base}/donem-kapanisi`} icon={<Lock aria-hidden="true" />} label="Dönem Kapanışı" />}
+        {can(P.financeRead) && <Item to={`${base}/muhasebe-aktarimi`} icon={<FileOutput aria-hidden="true" />} label="Muhasebe Aktarımı" />}
+        {can(P.chargePost) && <Item to={`${base}/ayarlar/finans`} icon={<Settings2 aria-hidden="true" />} label="Finans Ayarları" />}
+      </Group>
+      <Group label={"Gider ve satın alma"}>
         {can(P.expensesRead) && <Item to={`${base}/giderler`} icon={<Inbox aria-hidden="true" />} label="Giderler" />}
         {can(P.expensesRead) && <Item to={`${base}/satin-alma`} icon={<ShoppingCart aria-hidden="true" />} label="Satın Alma" />}
         {can(P.expensesRead) && <Item to={`${base}/tedarikciler`} icon={<Truck aria-hidden="true" />} label="Tedarikçiler" />}
-        {can(P.cashRead) && <Item to={`${base}/kasa`} icon={<Landmark aria-hidden="true" />} label="Kasa ve Banka" />}
+        {can(P.expensesRead) && <Item to={`${base}/sozlesmeler`} icon={<FileSignature aria-hidden="true" />} label="Sözleşmeler" />}
+        {can(P.expensesRead) && <Item to={`${base}/sigorta`} icon={<Umbrella aria-hidden="true" />} label="Sigorta ve Hasar" />}
+        {can(P.inventoryRead) && <Item to={`${base}/demirbas`} icon={<Boxes aria-hidden="true" />} label="Demirbaş ve Stok" />}
+        {can(P.inventoryRead) && <Item to={`${base}/teknik-varliklar`} icon={<Cog aria-hidden="true" />} label="Teknik Varlıklar" />}
+      </Group>
+      <Group label={"Operasyon"}>
+        <Item to={`${base}/guvenlik`} icon={<ShieldCheck aria-hidden="true" />} label="Güvenlik" />
+        {(shows(M.requests, P.requestsRead) || shows(M.requests, P.requestsAssigned)) && <Item to={`${base}/talepler`} icon={<Wrench aria-hidden="true" />} label="Talepler" />}
+        {shows(M.requests, P.requestsAssign) && <Item to={`${base}/tadilat-tasinma`} icon={<Hammer aria-hidden="true" />} label="Tadilat ve Taşınma" />}
+        {(can(P.requestsAssign) || shows(M.visitors, P.visitors)) && <Item to={`${base}/anahtarlar`} icon={<KeyRound aria-hidden="true" />} label="Anahtar ve Emanet" />}
+        {(shows(M.reservations, P.requestsAssign) || shows(M.reservations, P.visitors)) && <Item to={`${base}/rezervasyon`} icon={<CalendarCheck aria-hidden="true" />} label="Rezervasyon" />}
+        {(can(P.requestsRead) || can(P.requestsAssigned)) && <Item to={`${base}/gorevler`} icon={<ListTodo aria-hidden="true" />} label="Rutin Görevler" />}
+        {(can(P.requestsAssign) || can(P.requestsAssigned)) && <Item to={`${base}/denetimler`} icon={<ClipboardCheck aria-hidden="true" />} label="Denetim Listeleri" />}
+        {can(P.unitsManage) && <Item to={`${base}/sayaclar`} icon={<Gauge aria-hidden="true" />} label="Sayaçlar" />}
+        {(can(P.announcementsPublish) || can(P.securityIncidents) || can(P.visitors)) && <Item to={`${base}/acil-durum`} icon={<Siren aria-hidden="true" />} label="Acil Durum" />}
+        {shows(M.visitors, P.securityIncidents) && can(P.modulesManage) && <Item to={`${base}/devriye`} icon={<Route aria-hidden="true" />} label="Devriye" />}
+      </Group>
+      <Group label={"İletişim ve toplantı"}>
+        <Item to={`${base}/duyurular`} icon={<Megaphone aria-hidden="true" />} label="Duyurular" />
+        {can(P.announcementsPublish) && <Item to={`${base}/bildirim-sablonlari`} icon={<MessageSquareText aria-hidden="true" />} label="Bildirim Şablonları" />}
+        {can(P.notificationsManage) && <Item to={`${base}/sms-hesabi`} icon={<MessageSquareText aria-hidden="true" />} label="SMS Hesabı ve Gönderim" />}
+        {surveys && <Item to={`${base}/anketler`} icon={<Vote aria-hidden="true" />} label="Anketler" />}
+        {meetings && <Item to={`${base}/toplantilar`} icon={<CalendarDays aria-hidden="true" />} label="Toplantılar" />}
+        {meetings && <Item to={`${base}/karar-defteri`} icon={<BookOpen aria-hidden="true" />} label="Karar Defteri" />}
+        {shows(M.documents, P.documentsRead) && <Item to={`${base}/dokumanlar`} icon={<FolderOpen aria-hidden="true" />} label="Belgeler" />}
+      </Group>
+      <Group label={"Personel"}>
+        {staff && <Item to={`${base}/personel`} icon={<IdCard aria-hidden="true" />} label="Personel" />}
+        {staff && <Item to={`${base}/vardiya`} icon={<CalendarClock aria-hidden="true" />} label="Vardiya Planı" />}
+        {shows(M.staff, P.staffManage) && <Item to={`${base}/izinler`} icon={<CalendarOff aria-hidden="true" />} label="İzinler" />}
+        {(shows(M.staff, P.staffManage) || shows(M.staff, P.financeRead)) && <Item to={`${base}/puantaj`} icon={<Timer aria-hidden="true" />} label="Puantaj" />}
+        {shows(M.staff) && <Item to={`${base}/vardiyam`} icon={<CalendarClock aria-hidden="true" />} label="Vardiyam" />}
+      </Group>
+      <Group label={"Raporlar"}>
         {can(P.reportsRead) && <Item to={`${base}/raporlar`} icon={<BarChart3 aria-hidden="true" />} label="Raporlar" />}
         {(can(P.reportsRead) || can(P.transparencyManage)) && <Item to={`${base}/seffaflik-raporu`} icon={<FileBarChart aria-hidden="true" />} label="Şeffaflık Raporu" />}
-        {can(P.unitsManage) && <Item to={`${base}/iceri-aktar`} icon={<FileSpreadsheet aria-hidden="true" />} label="İçeri Aktar" />}
+        {(can(P.financeRead) || can(P.requestsRead) || can(P.auditRead) || can(P.expensesRead)) && <Item to={`${base}/rapor-katalogu`} icon={<BarChart3 aria-hidden="true" />} label="Rapor Kataloğu" />}
+        {(can(P.chargePost) || can(P.auditRead)) && <Item to={`${base}/denetim-paketi`} icon={<FileCheck2 aria-hidden="true" />} label="Denetim Paketi" />}
       </Group>
-      {can(P.financeRead) && (
-        <Group label="Finans yönetimi">
-          <Item to={`${base}/aidat-kurallari`} icon={<Scale aria-hidden="true" />} label="Aidat Kuralları" />
-          <Item to={`${base}/odeme-planlari`} icon={<CalendarRange aria-hidden="true" />} label="Ödeme Planları" />
-          <Item to={`${base}/ek-ucretler`} icon={<ReceiptText aria-hidden="true" />} label="Dönem Dışı Ücretler" />
-          <Item to={`${base}/donem-kapanisi`} icon={<Lock aria-hidden="true" />} label="Dönem Kapanışı" />
-          <Item to={`${base}/muhasebe-aktarimi`} icon={<FileOutput aria-hidden="true" />} label="Muhasebe Aktarımı" />
-          {can(P.chargePost) && <Item to={`${base}/ayarlar/finans`} icon={<Settings2 aria-hidden="true" />} label="Finans Ayarları" />}
-        </Group>
-      )}
-      {ops && (
-        <Group label="Operasyon">
-          {(shows(M.packages, P.packages) || shows(M.visitors, P.visitors) || shows(M.visitors, P.securityIncidents)) && (
-            <Item to={`${base}/guvenlik`} icon={<ShieldCheck aria-hidden="true" />} label="Güvenlik" />
-          )}
-          {(shows(M.requests, P.requestsRead) || shows(M.requests, P.requestsAssigned)) && <Item to={`${base}/talepler`} icon={<Wrench aria-hidden="true" />} label="Talepler" />}
-          {shows(M.requests, P.requestsAssign) && <Item to={`${base}/tadilat-tasinma`} icon={<Hammer aria-hidden="true" />} label="Tadilat ve Taşınma" />}
-          {(can(P.requestsAssign) || shows(M.visitors, P.visitors)) && <Item to={`${base}/anahtarlar`} icon={<KeyRound aria-hidden="true" />} label="Anahtar ve Emanet" />}
-          {(shows(M.reservations, P.requestsAssign) || shows(M.reservations, P.visitors)) && <Item to={`${base}/rezervasyon`} icon={<CalendarCheck aria-hidden="true" />} label="Rezervasyon" />}
-          {(can(P.requestsRead) || can(P.requestsAssigned)) && <Item to={`${base}/gorevler`} icon={<ListTodo aria-hidden="true" />} label="Rutin Görevler" />}
-          {(can(P.requestsAssign) || can(P.requestsAssigned)) && <Item to={`${base}/denetimler`} icon={<ClipboardCheck aria-hidden="true" />} label="Denetim Listeleri" />}
-          {can(P.unitsManage) && <Item to={`${base}/sayaclar`} icon={<Gauge aria-hidden="true" />} label="Sayaçlar" />}
-          {shows(M.announcements, P.announcementsRead) && (
-            <Item to={`${base}/duyurular`} icon={<Megaphone aria-hidden="true" />} label="Duyurular" />
-          )}
-          {(can(P.announcementsPublish) || can(P.securityIncidents) || can(P.visitors)) && <Item to={`${base}/acil-durum`} icon={<Siren aria-hidden="true" />} label="Acil Durum" />}
-          {can(P.announcementsPublish) && <Item to={`${base}/bildirim-sablonlari`} icon={<MessageSquareText aria-hidden="true" />} label="Bildirim Şablonları" />}
-          {can(P.notificationsManage) && <Item to={`${base}/sms-hesabi`} icon={<MessageSquareText aria-hidden="true" />} label="SMS Hesabı ve Gönderim" />}
-          {can(P.peopleManage) && <Item to={`${base}/kayit-basvurulari`} icon={<UserPlus aria-hidden="true" />} label="Sakin Kaydı" />}
-          {can(P.membersManage) && <Item to={`${base}/kullanicilar`} icon={<Users aria-hidden="true" />} label="Kullanıcılar" />}
-          {can(P.membersManage) && <Item to={`${base}/roller`} icon={<UserCog aria-hidden="true" />} label="Roller ve yetkiler" />}
-          {can(P.modulesManage) && <Item to={`${base}/moduller`} icon={<SlidersHorizontal aria-hidden="true" />} label="Modüller" />}
-          {can(P.modulesManage) && shows(M.visitors, P.visitors) && <Item to={`${base}/ayarlar/guvenlik`} icon={<DoorOpen aria-hidden="true" />} label="Güvenlik Ayarları" />}
-          {shows(M.visitors, P.securityIncidents) && can(P.modulesManage) && <Item to={`${base}/devriye`} icon={<Route aria-hidden="true" />} label="Devriye" />}
-          {can(P.auditRead) && <Item to={`${base}/denetim`} icon={<History aria-hidden="true" />} label="Denetim Kaydı" />}
-        </Group>
-      )}
-      {/* Onaylar her personele açık (onaycı olmak rol atamasından gelir); bu grup hep görünür */}
-      <Group label="Yönetim">
-          <Item to={`${base}/onaylar`} icon={<ClipboardCheck aria-hidden="true" />} label="Onaylar" />
-          {can(P.approvalRulesRead) && <Item to={`${base}/onay-kurallari`} icon={<ListChecks aria-hidden="true" />} label="Onay Kuralları" />}
-          {meetings && <Item to={`${base}/toplantilar`} icon={<CalendarDays aria-hidden="true" />} label="Toplantılar" />}
-          {meetings && <Item to={`${base}/karar-defteri`} icon={<BookOpen aria-hidden="true" />} label="Karar Defteri" />}
-          {shows(M.documents, P.documentsRead) && <Item to={`${base}/dokumanlar`} icon={<FolderOpen aria-hidden="true" />} label="Belgeler" />}
-          {(can(P.financeRead) || can(P.requestsRead) || can(P.auditRead) || can(P.expensesRead)) && <Item to={`${base}/rapor-katalogu`} icon={<BarChart3 aria-hidden="true" />} label="Rapor Kataloğu" />}
-          {(can(P.chargePost) || can(P.auditRead)) && <Item to={`${base}/denetim-paketi`} icon={<FileCheck2 aria-hidden="true" />} label="Denetim Paketi" />}
-          {can(P.privacyManage) && <Item to={`${base}/kvkk`} icon={<ShieldCheck aria-hidden="true" />} label="KVKK" />}
-          {(can(P.membersManage) || can(P.financeRead) || can(P.modulesManage)) && <Item to={`${base}/destek`} icon={<LifeBuoy aria-hidden="true" />} label="Destek" keepFrom />}
-          <Item to={`${base}/yardim`} icon={<HelpCircle aria-hidden="true" />} label="Yardım" />
-          {surveys && <Item to={`${base}/anketler`} icon={<Vote aria-hidden="true" />} label="Anketler" />}
-          {can(P.expensesRead) && <Item to={`${base}/sozlesmeler`} icon={<FileSignature aria-hidden="true" />} label="Sözleşmeler" />}
-          {can(P.inventoryRead) && <Item to={`${base}/demirbas`} icon={<Boxes aria-hidden="true" />} label="Demirbaş ve Stok" />}
-          {can(P.inventoryRead) && <Item to={`${base}/teknik-varliklar`} icon={<Cog aria-hidden="true" />} label="Teknik Varlıklar" />}
-          {can(P.expensesRead) && <Item to={`${base}/sigorta`} icon={<Umbrella aria-hidden="true" />} label="Sigorta ve Hasar" />}
-          {staff && <Item to={`${base}/personel`} icon={<IdCard aria-hidden="true" />} label="Personel" />}
-          {staff && <Item to={`${base}/vardiya`} icon={<CalendarClock aria-hidden="true" />} label="Vardiya Planı" />}
-          {shows(M.staff, P.staffManage) && <Item to={`${base}/izinler`} icon={<CalendarOff aria-hidden="true" />} label="İzinler" />}
-          {(shows(M.staff, P.staffManage) || shows(M.staff, P.financeRead)) && <Item to={`${base}/puantaj`} icon={<Timer aria-hidden="true" />} label="Puantaj" />}
-          {shows(M.staff) && <Item to={`${base}/vardiyam`} icon={<CalendarClock aria-hidden="true" />} label="Vardiyam" />}
-          {can(P.modulesManage) && <Item to={`${base}/ayarlar/ozel-alanlar`} icon={<TextCursorInput aria-hidden="true" />} label="Özel Alanlar" />}
-          {can(P.modulesManage) && <Item to={`${base}/kurulum`} icon={<Rocket aria-hidden="true" />} label="Kurulum" />}
+      <Group label={"Yönetim ve ayarlar"}>
+        <Item to={`${base}/onaylar`} icon={<ClipboardCheck aria-hidden="true" />} label="Onaylar" />
+        {can(P.approvalRulesRead) && <Item to={`${base}/onay-kurallari`} icon={<ListChecks aria-hidden="true" />} label="Onay Kuralları" />}
+        {can(P.membersManage) && <Item to={`${base}/kullanicilar`} icon={<Users aria-hidden="true" />} label="Kullanıcılar" />}
+        {can(P.membersManage) && <Item to={`${base}/roller`} icon={<UserCog aria-hidden="true" />} label="Roller ve yetkiler" />}
+        {can(P.modulesManage) && <Item to={`${base}/moduller`} icon={<SlidersHorizontal aria-hidden="true" />} label="Modüller" />}
+        {can(P.modulesManage) && shows(M.visitors, P.visitors) && <Item to={`${base}/ayarlar/guvenlik`} icon={<DoorOpen aria-hidden="true" />} label="Güvenlik Ayarları" />}
+        {can(P.modulesManage) && <Item to={`${base}/ayarlar/ozel-alanlar`} icon={<TextCursorInput aria-hidden="true" />} label="Özel Alanlar" />}
+        {can(P.privacyManage) && <Item to={`${base}/kvkk`} icon={<ShieldCheck aria-hidden="true" />} label="KVKK" />}
+        {can(P.auditRead) && <Item to={`${base}/denetim`} icon={<History aria-hidden="true" />} label="Denetim Kaydı" />}
+        {can(P.modulesManage) && <Item to={`${base}/kurulum`} icon={<Rocket aria-hidden="true" />} label="Kurulum" />}
+        {(can(P.membersManage) || can(P.financeRead) || can(P.modulesManage)) && <Item to={`${base}/destek`} icon={<LifeBuoy aria-hidden="true" />} label="Destek" keepFrom />}
+        <Item to={`${base}/yardim`} icon={<HelpCircle aria-hidden="true" />} label="Yardım" />
       </Group>
-    </>
+    </FavContext.Provider>
   );
 }
 
@@ -276,7 +349,7 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
 
           <nav className="sidebar__nav" aria-label="Ana menü">
             {platform ? (
-              <Group label="Platform">
+              <Group label="Platform" collapsible={false}>
                 <Item to="/yonetim" end icon={<BarChart3 aria-hidden="true" />} label="Genel bakış" />
                 <Item to="/yonetim/musteri-ekle" icon={<Building2 aria-hidden="true" />} label="Müşteri ekle" />
                 <Item to="/yonetim/site-ac" icon={<Building2 aria-hidden="true" />} label="Site aç" />
@@ -288,18 +361,18 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
             ) : (
               <>
                 {me.can_see_portfolio && me.sites.length > 1 && (
-                  <Group label="Genel">
+                  <Group label="Genel" collapsible={false}>
                     <Item to="/" end icon={<BarChart3 aria-hidden="true" />} label="Portföy" />
                   </Group>
                 )}
                 {siteCtx && <SiteNav ctx={siteCtx} />}
                 {siteCtx && (
-                  <Group label="Önizleme">
+                  <Group label="Önizleme" collapsible={false}>
                     <Item to={`/sakin/${siteCtx.site.slug}`} external icon={<Smartphone aria-hidden="true" />} label="Sakin ekranı" />
                   </Group>
                 )}
                 {me.sites.length > 1 && (
-                  <Group label="Siteler">
+                  <Group label="Siteler" collapsible={false}>
                     {me.sites.map((s) => (
                       <NavLink
                         key={s.site_id}
@@ -342,7 +415,7 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
               ref={menuBtn}
               className="btn btn--ghost btn--icon topbar__menu"
               type="button"
-              aria-label="Menüyü aç"
+              aria-label="Menüyü aç" title="Menüyü aç"
               aria-controls="ana-menu"
               aria-expanded={navOpen}
               onClick={() => setNavOpen((v) => !v)}

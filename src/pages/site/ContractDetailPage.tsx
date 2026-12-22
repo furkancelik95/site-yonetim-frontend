@@ -143,7 +143,7 @@ function PerfForm({ c, p, manage }: { c: Contract; p: Perf; manage: boolean }) {
               {k.source === "sla" && <Field label="Talep kategorisi" error={fieldError(m.error, `kpis.${i}.request_category`)}>{(pp) => <select {...pp} className="field__input" disabled={!manage} value={k.request_category} onChange={(e) => upK(i, { request_category: e.target.value })}><option value="">Tümü</option>{categories.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}</select>}</Field>}
               <Field label="Hedef (%)" error={fieldError(m.error, `kpis.${i}.target`)}>{(pp) => <input {...pp} className="field__input" inputMode="decimal" disabled={!manage} value={k.target} onChange={(e) => upK(i, { target: e.target.value })} />}</Field>
               <Field label="Ağırlık" error={fieldError(m.error, `kpis.${i}.weight`)}>{(pp) => <input {...pp} className="field__input" inputMode="numeric" disabled={!manage} value={k.weight} onChange={(e) => upK(i, { weight: e.target.value })} />}</Field>
-              {manage && <div><button type="button" className="btn btn--ghost btn--sm" aria-label={`${i + 1}. KPI'yı kaldır`} onClick={() => { setKpis((x) => x.filter((_, j) => j !== i)); setPens((x) => x.filter((pp) => pp.kpi_id !== k.id)); }}><Trash2 aria-hidden="true" /></button></div>}
+              {manage && <div><button type="button" className="btn btn--ghost btn--sm" aria-label={`${i + 1}. KPI'yı kaldır`} title={`${i + 1}. KPI'yı kaldır`} onClick={() => { setKpis((x) => x.filter((_, j) => j !== i)); setPens((x) => x.filter((pp) => pp.kpi_id !== k.id)); }}><Trash2 aria-hidden="true" /></button></div>}
             </div>
           ))}
           {fieldError(m.error, "kpis") && <span className="field__error" role="alert">{fieldError(m.error, "kpis")}</span>}
@@ -158,7 +158,7 @@ function PerfForm({ c, p, manage }: { c: Contract; p: Perf; manage: boolean }) {
               <span className="small">hedefin %</span><input className="field__input" style={{ width: "4.5rem" }} inputMode="decimal" aria-label={`${i + 1}. kural eşik yüzdesi`} disabled={!manage} value={x.below_percent} onChange={(e) => upP(i, { below_percent: e.target.value })} /><span className="small">fazla altındaysa</span>
               <select className="field__input" style={{ width: "auto" }} aria-label={`${i + 1}. kural kesinti tipi`} disabled={!manage} value={x.cut_kind} onChange={(e) => upP(i, { cut_kind: e.target.value })}><option value="percent">bedelden %</option><option value="fixed">sabit ₺</option></select>
               <input className="field__input" style={{ width: "6rem" }} inputMode="decimal" aria-label={`${i + 1}. kural kesinti değeri`} disabled={!manage} value={x.cut_value} onChange={(e) => upP(i, { cut_value: e.target.value })} /><span className="small">kesinti</span>
-              {manage && <button type="button" className="btn btn--ghost btn--sm" aria-label={`${i + 1}. kuralı kaldır`} onClick={() => setPens((y) => y.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
+              {manage && <button type="button" className="btn btn--ghost btn--sm" aria-label={`${i + 1}. kuralı kaldır`} title={`${i + 1}. kuralı kaldır`} onClick={() => setPens((y) => y.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
               {[`penalties.${i}.kpi_id`, `penalties.${i}.below_percent`, `penalties.${i}.cut_kind`, `penalties.${i}.cut_value`].map((k) => fieldError(m.error, k) && <span key={k} className="field__error" role="alert">{fieldError(m.error, k)}</span>)}
             </div>
           ))}

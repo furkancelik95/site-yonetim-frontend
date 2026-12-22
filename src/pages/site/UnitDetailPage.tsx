@@ -30,7 +30,7 @@ type Perm = "visitors" | "packages" | "reservations" | "requests";
 type Household = Schemas["HouseholdOut"];
 const PERMS: Perm[] = ["visitors", "packages", "reservations", "requests"];
 
-const WARN: Record<string, string> = {
+export const WARN: Record<string, string> = {
   no_owner: "Bölümün maliki yok; demirbaş ve yatırım giderleri kimseye yazılamaz.",
   shares_incomplete: "Malik hisseleri toplamı %100 değil; malike yazılan giderler eksik dağıtılır.",
   no_land_share: "Arsa payı girilmemiş; arsa payına göre dağıtılan giderlerde bu bölüm pay almaz.",
@@ -61,7 +61,7 @@ export function UnitDetailPage() {
   return (
     <div className="stack">
       <PageHead
-        title={`Bölüm ${u.display_name}`}
+        title={`Bağımsız bölüm ${u.display_name}`}
         subtitle={[u.block.name + " blok", u.floor !== null && u.floor !== undefined ? `${u.floor}. kat` : null, u.unit_type?.name, unitUsage(u.usage), !u.is_active ? "Pasif" : null].filter(Boolean).join(" · ")}
         actions={<>
           <Link className="btn" to={`${base}/daireler`}>Daireler</Link>
@@ -86,7 +86,7 @@ export function UnitDetailPage() {
       {panel === "transfer" && <TransferForm u={u} onDone={() => setPanel(null)} />}
 
       <div className="card">
-        <div className="card__head"><span className="card__icon card__icon--accent"><Building2 aria-hidden="true" /></span><span className="card__title">Bölüm bilgisi</span>{manage && <button className="btn btn--ghost btn--sm ml-auto" type="button" onClick={() => toggle("edit")}>Düzenle</button>}</div>
+        <div className="card__head"><span className="card__icon card__icon--accent"><Building2 aria-hidden="true" /></span><span className="card__title">Bağımsız bölüm bilgisi</span>{manage && <button className="btn btn--ghost btn--sm ml-auto" type="button" onClick={() => toggle("edit")}>Düzenle</button>}</div>
         <div className="card__body">
           <dl className="facts">
             <div><dt>Brüt alan</dt><dd>{formatArea(u.gross_area)}</dd></div>
@@ -118,7 +118,10 @@ function PeopleTab({ u, manage }: { u: Unit; manage: boolean }) {
   const { can } = useSite();
   const [adding, setAdding] = useState(false);
   const current = u.parties.filter((p) => p.is_current);
-  const past = u.parties.filter((p) => !p.is_current);
+  // Başlangıcı ileri tarihli ilişki henüz "güncel" değil ama geçmiş de değil (A-KS-03).
+  const today = todayIso();
+  const planned = u.parties.filter((p) => !p.is_current && p.start_date > today && (!p.end_date || p.end_date > today));
+  const past = u.parties.filter((p) => !p.is_current && !planned.includes(p));
   return (
     <>
       <div className="card">
@@ -130,6 +133,12 @@ function PeopleTab({ u, manage }: { u: Unit; manage: boolean }) {
         {adding && <AddPartyForm unitId={u.id} onDone={() => setAdding(false)} />}
         <div className="card__body card__body--flush"><PartyTable parties={current} unitId={u.id} canManage={manage} /></div>
         <div className="card__foot small muted">Aidat oturana, demirbaş ve yatırım giderleri malike yazılır (KMK m.22). Telefon ve e-posta maskelidir; "Göster" denetim kaydına yazılır{can(P.peopleContact) ? "" : " (iletişim bilgisi yalnız site yöneticisine açıktır)"}.</div>
+        {planned.length > 0 && (
+          <div className="card__foot stack" style={{ gap: "var(--s-2)" }}>
+            <span className="small"><strong>Planlanan ({planned.length})</strong> — başlangıç tarihi geldiğinde güncel kişilere geçer.</span>
+            <PartyTable parties={planned} unitId={u.id} canManage={false} />
+          </div>
+        )}
         {past.length > 0 && <details className="card__foot"><summary className="small">Geçmiş ({past.length})</summary><PartyTable parties={past} unitId={u.id} canManage={false} /></details>}
       </div>
       {can(P.peopleManage) && <HouseholdCard unitId={u.id} />}
@@ -453,60 +462,66 @@ function HistoryTab({ u }: { u: Unit }) {
 }
 
 // ---------------------------------------------------------------- Düzenleme
+/**
+ * Bölüm düzenleme tek form, tek Kaydet (C-20). Arka planda iki uç var: kimlik bilgileri anında geçerli
+ * (PATCH /units/{id}); ölçü, arsa payı ve tip yürürlük tarihli (PATCH /units/{id}/attributes).
+ * Yalnız değişen bölüm gönderilir; ikisi de değiştiyse sırayla gider, hata alanın altında gösterilir.
+ */
 function EditPanel({ u, onDone }: { u: Unit; onDone: () => void }) {
-  return (
-    <div className="grid grid--2">
-      <IdentityForm u={u} onDone={onDone} />
-      <AttrForm u={u} onDone={onDone} />
-    </div>
-  );
-}
-
-/** Kimlik bilgileri: anında geçerli (PATCH /units/{id}). */
-function IdentityForm({ u, onDone }: { u: Unit; onDone: () => void }) {
-  const [f, setF] = useState({ number: u.number, floor: u.floor != null ? String(u.floor) : "", usage: u.usage, commercial_title: u.commercial_title ?? "", is_active: u.is_active });
-  const m = useSiteMutation<Record<string, unknown>, Unit>("PATCH", `/units/${u.id}`, { onSuccess: onDone });
-  return (
-    <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); m.mutate({ number: f.number.trim(), floor: f.floor === "" ? null : Number(f.floor), usage: f.usage, commercial_title: f.commercial_title.trim() || null, is_active: f.is_active }); }}>
-      <div className="card__head"><span className="card__title">Kimlik bilgileri</span></div>
-      <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
-        <FormError error={m.error} />
-        <div className="grid grid--kpi">
-          <Field label="Bölüm no" required error={fieldError(m.error, "number")}>{(p) => <input {...p} className="field__input" value={f.number} onChange={(e) => setF((x) => ({ ...x, number: e.target.value }))} />}</Field>
-          <Field label="Kat" error={fieldError(m.error, "floor")}>{(p) => <input {...p} className="field__input" inputMode="numeric" value={f.floor} onChange={(e) => setF((x) => ({ ...x, floor: e.target.value.replace(/[^\d-]/g, "").slice(0, 3) }))} />}</Field>
-          <Field label="Kullanım" error={fieldError(m.error, "usage")}>{(p) => <select {...p} className="field__input" value={f.usage} onChange={(e) => setF((x) => ({ ...x, usage: e.target.value }))}>{["residential", "commercial", "storage", "parking"].map((k) => <option key={k} value={k}>{unitUsage(k)}</option>)}</select>}</Field>
-          {f.usage === "commercial" && <Field label="Ticari unvan" error={fieldError(m.error, "commercial_title")}>{(p) => <input {...p} className="field__input" maxLength={120} value={f.commercial_title} onChange={(e) => setF((x) => ({ ...x, commercial_title: e.target.value }))} />}</Field>}
-        </div>
-        <label className="check"><input type="checkbox" checked={f.is_active} onChange={(e) => setF((x) => ({ ...x, is_active: e.target.checked }))} /><span>Etkin (pasif bölüm tahakkuk almaz)</span></label>
-      </div>
-      <div className="card__foot row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending} disabled={!f.number.trim()}>Kaydet</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
-    </form>
-  );
-}
-
-/** Ölçü ve pay: yürürlük tarihli (istek 19). Geçmiş döneme yazılamaz; ileri tarih planlanır. */
-function AttrForm({ u, onDone }: { u: Unit; onDone: () => void }) {
   const types = useSiteGet<Page<UnitType>>("/unit-types", { page_size: 200 });
-  const [f, setF] = useState({ effective_from: todayIso(), gross_area: u.gross_area ?? "", net_area: u.net_area ?? "", land_share_numerator: u.land_share_numerator != null ? String(u.land_share_numerator) : "", land_share_denominator: u.land_share_denominator != null ? String(u.land_share_denominator) : "", unit_type_id: u.unit_type?.id ?? "" });
-  const m = useSiteMutation<Record<string, unknown>, Unit>("PATCH", `/units/${u.id}/attributes`, { onSuccess: onDone });
+  const initId = { number: u.number, floor: u.floor != null ? String(u.floor) : "", usage: u.usage as string, commercial_title: u.commercial_title ?? "", is_active: u.is_active };
+  const initAttr = { gross_area: u.gross_area ?? "", net_area: u.net_area ?? "", land_share_numerator: u.land_share_numerator != null ? String(u.land_share_numerator) : "", land_share_denominator: u.land_share_denominator != null ? String(u.land_share_denominator) : "", unit_type_id: u.unit_type?.id ?? "" };
+  const [id, setId] = useState(initId);
+  const [at, setAt] = useState(initAttr);
+  const [effective, setEffective] = useState(todayIso());
+  const idM = useSiteMutation<Record<string, unknown>, Unit>("PATCH", `/units/${u.id}`);
+  const atM = useSiteMutation<Record<string, unknown>, Unit>("PATCH", `/units/${u.id}/attributes`);
   const monthStart = todayIso().slice(0, 7) + "-01";
-  const up = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const idChanged = JSON.stringify(id) !== JSON.stringify(initId);
+  const atChanged = JSON.stringify(at) !== JSON.stringify(initAttr);
+  const busy = idM.isPending || atM.isPending;
+  const err = (k: string) => fieldError(idM.error, k) ?? fieldError(atM.error, k);
+  const upA = (k: keyof typeof at) => (e: { target: { value: string } }) => setAt((x) => ({ ...x, [k]: e.target.value }));
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    idM.reset(); atM.reset();
+    try {
+      if (idChanged) await idM.mutateAsync({ number: id.number.trim(), floor: id.floor === "" ? null : Number(id.floor), usage: id.usage, commercial_title: id.commercial_title.trim() || null, is_active: id.is_active });
+      if (atChanged) await atM.mutateAsync({ effective_from: effective, gross_area: at.gross_area.replace(",", ".") || null, net_area: at.net_area.replace(",", ".") || null, land_share_numerator: at.land_share_numerator === "" ? null : Number(at.land_share_numerator), land_share_denominator: at.land_share_denominator === "" ? null : Number(at.land_share_denominator), unit_type_id: at.unit_type_id || null });
+      onDone();
+    } catch {
+      /* hata alanların altında ve formun üstünde gösterilir */
+    }
+  }
   return (
-    <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); m.mutate({ effective_from: f.effective_from, gross_area: f.gross_area.replace(",", ".") || null, net_area: f.net_area.replace(",", ".") || null, land_share_numerator: f.land_share_numerator === "" ? null : Number(f.land_share_numerator), land_share_denominator: f.land_share_denominator === "" ? null : Number(f.land_share_denominator), unit_type_id: f.unit_type_id || null }); }}>
-      <div className="card__head"><span className="card__title">Ölçü, arsa payı ve tip</span><span className="card__meta ml-auto">yürürlük tarihli</span></div>
-      <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
-        <FormError error={m.error} />
-        <div className="grid grid--kpi">
-          <Field label="Yürürlük tarihi" required hint="Bu ay başından önce olamaz; ileri tarih planlanır" error={fieldError(m.error, "effective_from")}>{(p) => <input {...p} className="field__input" type="date" min={monthStart} value={f.effective_from} onChange={up("effective_from")} />}</Field>
-          <Field label="Daire tipi" error={fieldError(m.error, "unit_type_id")}>{(p) => <select {...p} className="field__input" value={f.unit_type_id} onChange={up("unit_type_id")}><option value="">Seçilmedi</option>{types.data?.items.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</Field>
-          <Field label="Brüt m²" error={fieldError(m.error, "gross_area")}>{(p) => <input {...p} className="field__input" inputMode="decimal" value={f.gross_area} onChange={up("gross_area")} />}</Field>
-          <Field label="Net m²" error={fieldError(m.error, "net_area")}>{(p) => <input {...p} className="field__input" inputMode="decimal" value={f.net_area} onChange={up("net_area")} />}</Field>
-          <Field label="Arsa payı (pay)" error={fieldError(m.error, "land_share_numerator")}>{(p) => <input {...p} className="field__input" inputMode="numeric" value={f.land_share_numerator} onChange={(e) => setF((x) => ({ ...x, land_share_numerator: e.target.value.replace(/\D/g, "") }))} />}</Field>
-          <Field label="Arsa payı (payda)" error={fieldError(m.error, "land_share_denominator")}>{(p) => <input {...p} className="field__input" inputMode="numeric" value={f.land_share_denominator} onChange={(e) => setF((x) => ({ ...x, land_share_denominator: e.target.value.replace(/\D/g, "") }))} />}</Field>
-        </div>
-        <p className="small muted mb-0">Geçmiş tahakkuklar değişmez; yeni değer yürürlük tarihinden sonraki tahakkuklarda kullanılır. Değişiklik Geçmiş sekmesinde görünür.</p>
+    <form className="card" noValidate onSubmit={submit}>
+      <div className="card__head"><span className="card__title">Bağımsız bölümü düzenle</span></div>
+      <div className="card__body stack" style={{ gap: "var(--s-4)" }}>
+        <FormError error={idM.error ?? atM.error} />
+        <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: "var(--s-3)" }}>
+          <legend className="strong">Kimlik bilgileri <span className="small muted">· hemen geçerli</span></legend>
+          <div className="grid grid--kpi">
+            <Field label="Bağımsız bölüm no" required error={err("number")}>{(p) => <input {...p} className="field__input" value={id.number} onChange={(e) => setId((x) => ({ ...x, number: e.target.value }))} />}</Field>
+            <Field label="Kat" error={err("floor")}>{(p) => <input {...p} className="field__input" inputMode="numeric" value={id.floor} onChange={(e) => setId((x) => ({ ...x, floor: e.target.value.replace(/[^\d-]/g, "").slice(0, 3) }))} />}</Field>
+            <Field label="Kullanım" error={err("usage")}>{(p) => <select {...p} className="field__input" value={id.usage} onChange={(e) => setId((x) => ({ ...x, usage: e.target.value }))}>{["residential", "commercial", "storage", "parking"].map((k) => <option key={k} value={k}>{unitUsage(k)}</option>)}</select>}</Field>
+            {id.usage === "commercial" && <Field label="Ticari unvan" error={err("commercial_title")}>{(p) => <input {...p} className="field__input" maxLength={120} value={id.commercial_title} onChange={(e) => setId((x) => ({ ...x, commercial_title: e.target.value }))} />}</Field>}
+          </div>
+          <label className="check"><input type="checkbox" checked={id.is_active} onChange={(e) => setId((x) => ({ ...x, is_active: e.target.checked }))} /><span>Etkin (pasif bölüm tahakkuk almaz)</span></label>
+        </fieldset>
+        <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: "var(--s-3)" }}>
+          <legend className="strong">Ölçü, arsa payı ve tip <span className="small muted">· yürürlük tarihli</span></legend>
+          <div className="grid grid--kpi">
+            <Field label="Daire tipi" error={err("unit_type_id")}>{(p) => <select {...p} className="field__input" value={at.unit_type_id} onChange={upA("unit_type_id")}><option value="">Seçilmedi</option>{types.data?.items.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</Field>
+            <Field label="Brüt m²" error={err("gross_area")}>{(p) => <input {...p} className="field__input" inputMode="decimal" value={at.gross_area} onChange={upA("gross_area")} />}</Field>
+            <Field label="Net m²" error={err("net_area")}>{(p) => <input {...p} className="field__input" inputMode="decimal" value={at.net_area} onChange={upA("net_area")} />}</Field>
+            <Field label="Arsa payı (pay)" error={err("land_share_numerator")}>{(p) => <input {...p} className="field__input" inputMode="numeric" value={at.land_share_numerator} onChange={(e) => setAt((x) => ({ ...x, land_share_numerator: e.target.value.replace(/\D/g, "") }))} />}</Field>
+            <Field label="Arsa payı (payda)" error={err("land_share_denominator")}>{(p) => <input {...p} className="field__input" inputMode="numeric" value={at.land_share_denominator} onChange={(e) => setAt((x) => ({ ...x, land_share_denominator: e.target.value.replace(/\D/g, "") }))} />}</Field>
+            {atChanged && <Field label="Yürürlük tarihi" required hint="Bu ay başından önce olamaz; ileri tarih planlanır" error={err("effective_from")}>{(p) => <input {...p} className="field__input" type="date" min={monthStart} value={effective} onChange={(e) => setEffective(e.target.value)} />}</Field>}
+          </div>
+          <p className="small muted mb-0">Geçmiş tahakkuklar değişmez; yeni değer yürürlük tarihinden sonraki tahakkuklarda kullanılır. Değişiklik Geçmiş sekmesinde görünür.</p>
+        </fieldset>
       </div>
-      <div className="card__foot row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending}>Kaydet</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
+      <div className="card__foot row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={busy} disabled={!id.number.trim() || (!idChanged && !atChanged)}>Kaydet</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
     </form>
   );
 }
@@ -550,7 +565,7 @@ function TransferForm({ u, onDone }: { u: Unit; onDone: () => void }) {
             <div key={i} className="stack subcard" style={{ gap: "var(--s-2)" }}>
               <div className="row row--between">
                 <span className="strong small">{i + 1}. malik</span>
-                {owners.length > 1 && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i + 1}. maliki kaldır`} onClick={() => setOwners((l) => l.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
+                {owners.length > 1 && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i + 1}. maliki kaldır`} title={`${i + 1}. maliki kaldır`} onClick={() => setOwners((l) => l.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
               </div>
               <PersonSearch value={o.person} onChange={(p) => upd(i, { person: p })} />
               {!o.person && (

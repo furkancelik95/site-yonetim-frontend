@@ -167,7 +167,7 @@ export function PageHead({ title, subtitle, actions, eyebrow, photo, band = true
     if (!band) return;
     // Ayrıntı sayfalarında (cari, makbuz…) site menüsünde eşleşen öğe yoktur; yalnızca "Siteler"
     // listesindeki site bağlantısı etkin görünür. O bağlantı sayfanın kendisi olmadığından atlanır.
-    const groupOf = (el: Element) => el.closest(".sidebar__group")?.querySelector(".sidebar__label")?.textContent?.trim().toLocaleLowerCase("tr-TR") ?? "";
+    const groupOf = (el: Element) => el.closest(".sidebar__group")?.querySelector<HTMLElement>(".sidebar__label")?.dataset.label?.trim().toLocaleLowerCase("tr-TR") ?? "";
     const active = [...document.querySelectorAll('.sidebar .navlink[aria-current="page"]')].find((el) => groupOf(el) !== "siteler");
     const group = active ? groupOf(active) : "";
     setTone(group.startsWith("operasyon") ? "teal" : group.startsWith("yönetim") ? "violet" : group.startsWith("finans") ? "indigo" : "blue");
@@ -214,7 +214,7 @@ function useNavGroupLabel(enabled: boolean): string {
   const [label, setLabel] = useState("");
   useEffect(() => {
     if (!enabled) return;
-    const groupOf = (el: Element) => el.closest(".sidebar__group")?.querySelector(".sidebar__label")?.textContent?.trim() ?? "";
+    const groupOf = (el: Element) => el.closest(".sidebar__group")?.querySelector<HTMLElement>(".sidebar__label")?.dataset.label?.trim() ?? "";
     // "Siteler" listesindeki site bağlantısı ayrıntı sayfalarında da etkin görünür; grup adı sayılmaz
     const active = [...document.querySelectorAll('.sidebar .navlink[aria-current="page"]')].find((el) => groupOf(el) !== "Siteler");
     setLabel(active ? groupOf(active) : "");
@@ -317,7 +317,10 @@ export function Kpi({
   small,
   icon,
   delta,
+  to,
 }: {
+  /** Verilirse kart tıklanır; ilgili ayrıntı ekranına gider (A-BG-03). */
+  to?: string;
   label: string;
   value: ReactNode;
   note?: ReactNode;
@@ -327,8 +330,9 @@ export function Kpi({
   delta?: { tone: "ok" | "warn" | "danger" | "info" | "muted"; label: ReactNode; dir?: "up" | "down" | "flat" };
 }) {
   const DeltaIcon = delta?.dir === "up" ? ArrowUpRight : delta?.dir === "down" ? ArrowDownRight : delta?.dir === "flat" ? Minus : null;
-  return (
-    <div className={`kpi${tone ? ` kpi--${tone}` : ""}`}>
+  const cls = `kpi${tone ? ` kpi--${tone}` : ""}${to ? " kpi--link" : ""}`;
+  const inner = (
+    <>
       <span className="kpi__label">
         {icon && (
           <span className="kpi__icon" aria-hidden="true">
@@ -349,8 +353,9 @@ export function Kpi({
           {note && <span>{note}</span>}
         </span>
       )}
-    </div>
+    </>
   );
+  return to ? <Link className={cls} to={to}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
 /* ---------- Sayfalama ---------- */
@@ -435,10 +440,13 @@ export function ConfirmButton({
   danger,
   className = "btn",
   disabled,
+  label,
   onConfirm,
 }: {
   children: ReactNode;
   title: string;
+  /** Yalnız simgeli düğmede ekran okuyucu adı ve ipucu (title) */
+  label?: string;
   body: ReactNode;
   confirmLabel?: string;
   danger?: boolean;
@@ -465,7 +473,7 @@ export function ConfirmButton({
 
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={() => ref.current?.showModal()}>
+      <button type="button" className={className} disabled={disabled} aria-label={label} title={label} onClick={() => ref.current?.showModal()}>
         {children}
       </button>
       <dialog ref={ref} className="dialog" aria-labelledby={undefined} onClose={() => setError(null)}>

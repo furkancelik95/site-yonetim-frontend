@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BarChart3, Building2, CalendarDays, Copy, Layers, ListOrdered, Pencil, Plus, TrendingUp, Users } from "lucide-react";
+import { AlertTriangle, BarChart3, Building2, CalendarDays, Check, Copy, Layers, ListOrdered, Minus, Pencil, Plus, TrendingUp, Users } from "lucide-react";
 import { api, get } from "../../api/client";
 import type { Page, Schemas, Written } from "../../api/types";
 import { BarChart, Donut } from "../../components/charts";
 import { useToast } from "../../components/toast";
 import { Alert, Avatar, Badge, ConfirmButton, Empty, ErrorState, Field, FormError, IconChip, Kpi, Loading, PageHead, Pager, SubmitButton, fieldError } from "../../components/ui";
-import { formatInt } from "../../lib/format";
+import { formatInt, slugPreview } from "../../lib/format";
+import { IL_ILCE, ILLER } from "../../lib/ilIlce";
 import { moduleName, propertyKind } from "../../lib/labels";
 
 type Overview = Schemas["OverviewOut"];
@@ -57,8 +58,7 @@ function EditSiteButton({ s }: { s: Schemas["SiteUsageOut"] }) {
         <div className="stack" style={{ gap: "var(--s-3)" }}>
           <Field label="Site adı" required error={fieldError(m.error, "name")}>{(p) => <input {...p} className="field__input" maxLength={120} value={f.name} onChange={up("name")} />}</Field>
           <div className="grid grid--2">
-            <Field label="İl" error={fieldError(m.error, "city")}>{(p) => <input {...p} className="field__input" value={f.city} onChange={up("city")} />}</Field>
-            <Field label="İlçe" error={fieldError(m.error, "district")}>{(p) => <input {...p} className="field__input" value={f.district} onChange={up("district")} />}</Field>
+            <CityDistrict city={f.city} district={f.district} onChange={(c, d) => setF((x) => ({ ...x, city: c, district: d }))} cityError={fieldError(m.error, "city")} districtError={fieldError(m.error, "district")} emptyLabel="Değiştirme" />
           </div>
           <Field label="Açık adres" hint="Boş bıraktığınız alan değişmez. Adres kısaltması (/s/…) değiştirilemez." error={fieldError(m.error, "address")}>{(p) => <textarea {...p} className="field__input" rows={2} value={f.address} onChange={up("address")} />}</Field>
         </div>
@@ -208,9 +208,45 @@ export function PlatformOverviewPage() {
             </div>
             <div className="card__foot"><Pager page={q.data.sites.page} pageSize={q.data.sites.page_size} total={q.data.sites.total} onPage={setPage} /></div>
           </div>
+          <PlanCompare />
         </>
       )}
     </div>
+  );
+}
+
+/** Plan karşılaştırma (A-PY-04): planlar arasındaki fark bölüm sınırı, depolama ve açık modüllerdir. */
+function PlanCompare() {
+  const plans = usePlans();
+  const items = plans.data?.items ?? [];
+  const modules = [...new Set(items.flatMap((p) => p.allowed_modules))].sort((a, b) => moduleName(a).localeCompare(moduleName(b), "tr"));
+  const yes = <><Check aria-hidden="true" className="text-ok" /><span className="visually-hidden">Var</span></>;
+  const no = <><Minus aria-hidden="true" className="subtle" /><span className="visually-hidden">Yok</span></>;
+  return (
+    <details className="card">
+      <summary className="card__head" style={{ cursor: "pointer" }}>
+        <span className="card__icon card__icon--accent"><Layers aria-hidden="true" /></span>
+        <span className="card__title">Planları karşılaştır</span>
+        {plans.data && <span className="card__meta ml-auto">{items.length} plan</span>}
+      </summary>
+      <div className="card__body card__body--flush">
+        {plans.isPending ? <Loading /> : plans.isError ? <div className="card__body"><ErrorState error={plans.error} onRetry={() => plans.refetch()} /></div> : items.length === 0 ? <Empty title="Tanımlı plan yok" icon={<Layers aria-hidden="true" />} /> : (
+          <div className="table-wrap">
+            <table className="data">
+              <caption className="visually-hidden">Planların sınır ve modül karşılaştırması</caption>
+              <thead>
+                <tr><th scope="col">Özellik</th>{items.map((p) => <th key={p.id} scope="col" className="center">{p.name}<div className="cell-sub">{p.scope === "organization" ? "Yönetim şirketi" : "Site"}</div></th>)}</tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Bağımsız bölüm sınırı</th>{items.map((p) => <td key={p.id} className="center num">{p.max_units != null ? formatInt(p.max_units) : "Sınırsız"}</td>)}</tr>
+                <tr><th scope="row">Depolama</th>{items.map((p) => <td key={p.id} className="center num">{p.max_storage_mb != null ? `${formatInt(p.max_storage_mb)} MB` : "Sınırsız"}</td>)}</tr>
+                {modules.map((m) => <tr key={m}><th scope="row" className="small">{moduleName(m)}</th>{items.map((p) => <td key={p.id} className="center">{p.allowed_modules.includes(m) ? yes : no}</td>)}</tr>)}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -355,7 +391,7 @@ export function NewSitePage() {
           <FormError error={m.error} />
           <div className="grid grid--2">
             <Field label="Site adı" required error={fieldError(m.error, "name")}>{(p) => <input {...p} className="field__input" value={f.name} onChange={up("name")} />}</Field>
-            <Field label="Adres kısaltması" hint="Boşsa addan üretilir (ör. aksu-konaklari)." error={fieldError(m.error, "slug")}>{(p) => <input {...p} className="field__input mono" value={f.slug} onChange={up("slug")} />}</Field>
+            <Field label="Adres kısaltması" hint={<>Boşsa addan üretilir. Adres: <span className="mono">/s/{slugPreview(f.slug || f.name) || "…"}</span></>} error={fieldError(m.error, "slug")}>{(p) => <input {...p} className="field__input mono" value={f.slug} onChange={up("slug")} />}</Field>
             <Field label="Müşteri" error={fieldError(m.error, "organization_id")}>
               {(p) => (
                 <select {...p} className="field__input" value={f.organization_id} onChange={up("organization_id")}>
@@ -366,8 +402,7 @@ export function NewSitePage() {
             </Field>
             <PlanSelect scope="site" value={f.plan_id} onChange={(v) => setF((x) => ({ ...x, plan_id: v }))} error={fieldError(m.error, "plan_id")} />
             <Field label="Tür">{(p) => <select {...p} className="field__input" value={f.property_kind} onChange={up("property_kind")}>{["residential", "mixed", "office", "shopping_center"].map((k) => <option key={k} value={k}>{propertyKind(k)}</option>)}</select>}</Field>
-            <Field label="İl">{(p) => <input {...p} className="field__input" value={f.city} onChange={up("city")} />}</Field>
-            <Field label="İlçe">{(p) => <input {...p} className="field__input" value={f.district} onChange={up("district")} />}</Field>
+            <CityDistrict city={f.city} district={f.district} onChange={(c, d) => setF((x) => ({ ...x, city: c, district: d }))} cityError={fieldError(m.error, "city")} districtError={fieldError(m.error, "district")} />
             <Field label="Banka">{(p) => <input {...p} className="field__input" value={f.bank_name} onChange={up("bank_name")} />}</Field>
           </div>
           <Field label="IBAN" hint="Sakinlerin aidatı yatıracağı sitenin kendi hesabı. Platform parayı tutmaz." error={fieldError(m.error, "iban")}>{(p) => <input {...p} className="field__input mono" value={f.iban} onChange={up("iban")} placeholder="TR00 0000 …" />}</Field>
@@ -508,5 +543,32 @@ export function TestInboxPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** İl ve ilçe açılır listesi (C-16). Kayıtlı değer listede yoksa (eski serbest metin) seçenek olarak korunur. */
+function CityDistrict({ city, district, onChange, cityError, districtError, emptyLabel = "Seçin" }: { city: string; district: string; onChange: (city: string, district: string) => void; cityError?: string; districtError?: string; emptyLabel?: string }) {
+  const districts = IL_ILCE[city] ?? [];
+  return (
+    <>
+      <Field label="İl" error={cityError}>
+        {(p) => (
+          <select {...p} className="field__input" value={city} onChange={(e) => onChange(e.target.value, "")}>
+            <option value="">{emptyLabel}</option>
+            {city && !IL_ILCE[city] && <option value={city}>{city}</option>}
+            {ILLER.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        )}
+      </Field>
+      <Field label="İlçe" error={districtError} hint={city ? undefined : "Önce il seçin"}>
+        {(p) => (
+          <select {...p} className="field__input" value={district} disabled={!city} onChange={(e) => onChange(city, e.target.value)}>
+            <option value="">{emptyLabel}</option>
+            {district && !districts.includes(district) && <option value={district}>{district}</option>}
+            {districts.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        )}
+      </Field>
+    </>
   );
 }

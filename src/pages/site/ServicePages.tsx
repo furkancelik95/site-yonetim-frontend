@@ -132,7 +132,7 @@ function Categories() {
                 <td className="small">{hourType(c.hour_type)}</td>
                 <td className="small">{requestPriority(c.default_priority)}</td>
                 <td className="small">{depName(c.department_id)}</td>
-                <td className="right">{can(P.requestsSettings) && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${c.name} düzenle`} onClick={() => setEditing(c)}><Pencil aria-hidden="true" /></button>}</td>
+                <td className="right">{can(P.requestsSettings) && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${c.name} düzenle`} title={`${c.name} düzenle`} onClick={() => setEditing(c)}><Pencil aria-hidden="true" /></button>}</td>
               </tr>
             ))}</tbody>
           </table></div>
@@ -181,7 +181,7 @@ function Templates() {
           <div className="table-wrap"><table className="data">
             <caption className="visually-hidden">Hazır yanıtlar</caption>
             <thead><tr><th scope="col">Şablon</th><th scope="col">Kategori</th><th scope="col"><span className="visually-hidden">İşlem</span></th></tr></thead>
-            <tbody>{q.data.map((t) => <tr key={t.id} style={!t.is_active ? { opacity: 0.6 } : undefined}><td><div className="cell-main">{t.title}</div><div className="cell-sub">{t.body}</div></td><td className="small">{t.category ? categoryName(categories, t.category) : "Tümü"}</td><td className="right">{can(P.requestsSettings) && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${t.title} düzenle`} onClick={() => setEditing(t)}><Pencil aria-hidden="true" /></button>}</td></tr>)}</tbody>
+            <tbody>{q.data.map((t) => <tr key={t.id} style={!t.is_active ? { opacity: 0.6 } : undefined}><td><div className="cell-main">{t.title}</div><div className="cell-sub">{t.body}</div></td><td className="small">{t.category ? categoryName(categories, t.category) : "Tümü"}</td><td className="right">{can(P.requestsSettings) && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${t.title} düzenle`} title={`${t.title} düzenle`} onClick={() => setEditing(t)}><Pencil aria-hidden="true" /></button>}</td></tr>)}</tbody>
           </table></div>
         )}
       </div></div>
@@ -244,7 +244,7 @@ function TariffEdit({ t }: { t: Tariff }) {
   const [active, setActive] = useState(t.is_active);
   const m = useSiteMutation<Record<string, unknown>, unknown>("PATCH", `/service-tariffs/${t.id}`);
   return (
-    <ConfirmButton className="btn btn--ghost btn--sm btn--icon" title={`${t.name} — tarifeyi değiştir`} confirmLabel="Kaydet" aria-label={`${t.name} düzenle`}
+    <ConfirmButton className="btn btn--ghost btn--sm btn--icon" title={`${t.name} — tarifeyi değiştir`} confirmLabel="Kaydet" label={`${t.name} düzenle`}
       body={<div className="stack" style={{ gap: "var(--s-2)" }}><div className="field"><label className="field__label" htmlFor={`tp-${t.id}`}>Birim fiyat (₺)</label><input id={`tp-${t.id}`} className="field__input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></div><label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /><span>Kullanımda</span></label></div>}
       onConfirm={() => m.mutateAsync({ name: t.name, unit: t.unit, price: parseMoneyInput(price), is_active: active })}>
       <Pencil aria-hidden="true" />
