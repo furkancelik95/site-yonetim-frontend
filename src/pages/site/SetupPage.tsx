@@ -9,11 +9,12 @@ import { useSite } from "../../site/SiteContext";
 
 type Setup = Schemas["SetupOut"];
 
-const STEPS: [string, string, string | null][] = [
+const STEPS: [string, string, string | null, [string, string][]?][] = [
   ["Tesis bilgileri", "Ad, tip, adres; platform yöneticisi açar", null],
   ["Yapı", "Bloklar, bölüm tipleri, ortak alanlar", "yapi"],
   ["Bölümler ve kişiler", "Excel'den aktar ya da elle gir", "iceri-aktar"],
-  ["Finans", "Banka hesabı, işletme projesi, otomatik tahakkuk", "kasa"],
+  // Otomatik tahakkuk anahtarı Tahakkuk sayfasının altında; her iş kendi ekranına bağlansın (C-17)
+  ["Finans", "Banka hesabı, işletme projesi, otomatik tahakkuk", null, [["Kasa ve banka", "kasa"], ["İşletme projesi", "isletme-projesi"], ["Otomatik tahakkuk", "tahakkuk"]]],
   ["Kullanıcılar ve onaylar", "Personel rolleri, onay kuralları", "kullanicilar"],
   ["Modüller ve kayıt yöntemleri", "Açık modüller, davet / QR / site kodu", "moduller"],
   ["KVKK ve iletişim", "Aydınlatma metni; SMS ve bildirim gönderimi K5 ile", "kayit-basvurulari"],
@@ -52,7 +53,7 @@ export function SetupPage() {
       <div className="grid grid--2">
         <div className="card">
           <div className="card__head"><span className="card__icon card__icon--accent"><ListOrdered aria-hidden="true" /></span><span className="card__title">Adımlar</span></div>
-          <div className="card__body"><ol className="setup-steps">{STEPS.map(([t, d, link], i) => <li key={t}><span className="setup-steps__no" aria-hidden="true">{i + 1}</span><div><div className="strong">{link ? <Link to={`${base}/${link}`}>{t}</Link> : t}</div><div className="small muted">{d}</div></div></li>)}</ol></div>
+          <div className="card__body"><ol className="setup-steps">{STEPS.map(([t, d, link, subs], i) => <li key={t}><span className="setup-steps__no" aria-hidden="true">{i + 1}</span><div><div className="strong">{link ? <Link to={`${base}/${link}`}>{t}</Link> : t}</div><div className="small muted">{d}</div>{subs && <div className="small row" style={{ gap: "var(--s-3)", flexWrap: "wrap" }}>{subs.map(([l, to]) => <Link key={to} to={`${base}/${to}`}>{l}</Link>)}</div>}</div></li>)}</ol></div>
         </div>
         <div className="card">
           <div className="card__head"><span className="card__icon card__icon--ok"><Wallet aria-hidden="true" /></span><span className="card__title">Finans modu</span></div>
