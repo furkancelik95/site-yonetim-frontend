@@ -308,3 +308,12 @@ a.kpi--link .kpi__label::after { content: "›"; margin-left: auto; color: var(-
 .sheet__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .row--peek[aria-current="true"] > td { background: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) { .dialog.sheet[open] { animation: none; } }
+
+/* --- Kurulum adım çubuğu (C-17) -------------------------------------------------------- */
+.steps { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s-1); }
+.steps__item { height: 6px; border-radius: var(--full); background: var(--bg-inset); transition: background-color 200ms ease-out; }
+.steps__item--ok { background: var(--ok-solid); }
+.steps__item--current { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.setup-steps__no--ok svg { width: 18px; height: 18px; }
+.setup-steps li[aria-current="step"] { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .steps__item { transition: none; } }
