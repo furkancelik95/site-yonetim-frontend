@@ -118,7 +118,10 @@ function PeopleTab({ u, manage }: { u: Unit; manage: boolean }) {
   const { can } = useSite();
   const [adding, setAdding] = useState(false);
   const current = u.parties.filter((p) => p.is_current);
-  const past = u.parties.filter((p) => !p.is_current);
+  // Başlangıcı ileri tarihli ilişki henüz "güncel" değil ama geçmiş de değil (A-KS-03).
+  const today = todayIso();
+  const planned = u.parties.filter((p) => !p.is_current && p.start_date > today && (!p.end_date || p.end_date > today));
+  const past = u.parties.filter((p) => !p.is_current && !planned.includes(p));
   return (
     <>
       <div className="card">
@@ -130,6 +133,12 @@ function PeopleTab({ u, manage }: { u: Unit; manage: boolean }) {
         {adding && <AddPartyForm unitId={u.id} onDone={() => setAdding(false)} />}
         <div className="card__body card__body--flush"><PartyTable parties={current} unitId={u.id} canManage={manage} /></div>
         <div className="card__foot small muted">Aidat oturana, demirbaş ve yatırım giderleri malike yazılır (KMK m.22). Telefon ve e-posta maskelidir; "Göster" denetim kaydına yazılır{can(P.peopleContact) ? "" : " (iletişim bilgisi yalnız site yöneticisine açıktır)"}.</div>
+        {planned.length > 0 && (
+          <div className="card__foot stack" style={{ gap: "var(--s-2)" }}>
+            <span className="small"><strong>Planlanan ({planned.length})</strong> — başlangıç tarihi geldiğinde güncel kişilere geçer.</span>
+            <PartyTable parties={planned} unitId={u.id} canManage={false} />
+          </div>
+        )}
         {past.length > 0 && <details className="card__foot"><summary className="small">Geçmiş ({past.length})</summary><PartyTable parties={past} unitId={u.id} canManage={false} /></details>}
       </div>
       {can(P.peopleManage) && <HouseholdCard unitId={u.id} />}
