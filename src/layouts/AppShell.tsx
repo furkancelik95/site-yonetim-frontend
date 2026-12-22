@@ -415,7 +415,7 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
               ref={menuBtn}
               className="btn btn--ghost btn--icon topbar__menu"
               type="button"
-              aria-label="Menüyü aç"
+              aria-label="Menüyü aç" title="Menüyü aç"
               aria-controls="ana-menu"
               aria-expanded={navOpen}
               onClick={() => setNavOpen((v) => !v)}

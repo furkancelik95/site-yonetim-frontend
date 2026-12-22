@@ -565,7 +565,7 @@ function TransferForm({ u, onDone }: { u: Unit; onDone: () => void }) {
             <div key={i} className="stack subcard" style={{ gap: "var(--s-2)" }}>
               <div className="row row--between">
                 <span className="strong small">{i + 1}. malik</span>
-                {owners.length > 1 && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i + 1}. maliki kaldır`} onClick={() => setOwners((l) => l.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
+                {owners.length > 1 && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i + 1}. maliki kaldır`} title={`${i + 1}. maliki kaldır`} onClick={() => setOwners((l) => l.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
               </div>
               <PersonSearch value={o.person} onChange={(p) => upd(i, { person: p })} />
               {!o.person && (

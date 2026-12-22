@@ -68,7 +68,7 @@ function Blocks({ manage }: { manage: boolean }) {
                   <td className="small">{b.has_elevator ? <Badge tone="ok">Var</Badge> : <span className="muted">Yok</span>}</td>
                   <td className="right num"><Link to={`/s/${site.slug}/daireler?block=${b.id}`} aria-label={`${b.name} bloğundaki ${b.unit_count} bağımsız bölümü listele`}>{b.unit_count}</Link></td>
                   <td className="right num small">{b.sort_order}</td>
-                  {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${b.name} bloğunu düzenle`} onClick={() => setEditing(b)}><Pencil aria-hidden="true" /></button></td>}
+                  {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${b.name} bloğunu düzenle`} title={`${b.name} bloğunu düzenle`} onClick={() => setEditing(b)}><Pencil aria-hidden="true" /></button></td>}
                 </tr>
               ))}</tbody>
             </table></div>
@@ -128,7 +128,7 @@ function UnitTypes({ manage }: { manage: boolean }) {
             <thead><tr><th scope="col">Tip</th><th scope="col" className="right">Katsayı</th><th scope="col" className="right">Sıra</th>{manage && <th scope="col"><span className="visually-hidden">İşlem</span></th>}</tr></thead>
             <tbody>{q.data.items.map((t) => (
               <tr key={t.id}><td className="cell-main">{t.name}</td><td className="right num">{Number(t.weight).toLocaleString("tr-TR")}</td><td className="right num small">{t.sort_order}</td>
-                {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${t.name} tipini düzenle`} onClick={() => setEditing(t)}><Pencil aria-hidden="true" /></button></td>}</tr>
+                {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${t.name} tipini düzenle`} title={`${t.name} tipini düzenle`} onClick={() => setEditing(t)}><Pencil aria-hidden="true" /></button></td>}</tr>
             ))}</tbody>
           </table></div>
         )}
@@ -179,7 +179,7 @@ function CommonAreas({ manage }: { manage: boolean }) {
                 <td className="small">{commonAreaKind(a.kind)}</td><td className="small">{a.block_name ?? "Tüm site"}</td>
                 <td className="small">{a.is_reservable ? <Badge tone="info">Rezerve edilebilir</Badge> : "—"}</td>
                 <td>{a.is_active ? <Badge tone="ok">Etkin</Badge> : <Badge>Kapalı</Badge>}</td>
-                {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${a.name} alanını düzenle`} onClick={() => setEditing(a)}><Pencil aria-hidden="true" /></button></td>}
+                {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${a.name} alanını düzenle`} title={`${a.name} alanını düzenle`} onClick={() => setEditing(a)}><Pencil aria-hidden="true" /></button></td>}
               </tr>
               );
             })}</tbody>

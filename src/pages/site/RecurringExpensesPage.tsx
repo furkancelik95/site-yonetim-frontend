@@ -112,11 +112,11 @@ function RecurringRow({ r, cat, manage, onEdit }: { r: Recurring; cat: string; m
       <td className="right"><Money value={r.amount} /></td>
       {manage && (
         <td className="right nowrap">
-          <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${r.description}: düzenle`} onClick={onEdit}><Pencil aria-hidden="true" /></button>
-          <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={r.is_active ? `${r.description}: durdur` : `${r.description}: yeniden başlat`} disabled={toggle.isPending} onClick={() => toggle.mutate({ is_active: !r.is_active })}>
+          <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${r.description}: düzenle`} title={`${r.description}: düzenle`} onClick={onEdit}><Pencil aria-hidden="true" /></button>
+          <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={r.is_active ? `${r.description}: durdur` : `${r.description}: yeniden başlat`} title={r.is_active ? `${r.description}: durdur` : `${r.description}: yeniden başlat`} disabled={toggle.isPending} onClick={() => toggle.mutate({ is_active: !r.is_active })}>
             {r.is_active ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
           </button>
-          <ConfirmButton className="btn btn--ghost btn--sm btn--icon" danger title={`"${r.description}" tanımını kaldır`} confirmLabel="Kaldır" body="Bundan sonra kendiliğinden gider oluşturulmaz. Daha önce oluşturulan giderler gider defterinde kalır." onConfirm={() => del.mutateAsync(r.id)}>
+          <ConfirmButton className="btn btn--ghost btn--sm btn--icon" danger title={`"${r.description}" tanımını kaldır`} confirmLabel="Kaldır" label={`${r.description}: kaldır`} body="Bundan sonra kendiliğinden gider oluşturulmaz. Daha önce oluşturulan giderler gider defterinde kalır." onConfirm={() => del.mutateAsync(r.id)}>
             <Trash2 aria-hidden="true" /><span className="visually-hidden">Kaldır</span>
           </ConfirmButton>
         </td>

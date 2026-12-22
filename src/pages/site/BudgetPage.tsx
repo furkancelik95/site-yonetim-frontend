@@ -206,12 +206,13 @@ function PlanView({ id, canManage, newPlan }: { id: string; canManage: boolean; 
                         <td className="right"><Money value={i.annual_amount} /></td>
                         {editable && (
                           <td className="right nowrap">
-                            <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i.name} kalemini düzenle`} onClick={() => setEditing(i)}><Pencil aria-hidden="true" /></button>
+                            <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i.name} kalemini düzenle`} title={`${i.name} kalemini düzenle`} onClick={() => setEditing(i)}><Pencil aria-hidden="true" /></button>
                             <ConfirmButton
                               className="btn btn--ghost btn--sm btn--icon"
                               danger
                               title={`"${i.name}" kalemini kaldır`}
                               confirmLabel="Kaldır"
+                              label={`${i.name} kalemini kaldır`}
                               body="Kalem taslak projeden çıkarılır."
                               onConfirm={() => del.mutateAsync(i.id)}
                             >

@@ -164,7 +164,7 @@ function QuoteForm({ requestId, onDone }: { requestId: string; onDone: () => voi
           <div className="field" style={{ flex: "2 1 12rem" }}><label className="field__label" htmlFor={`ql-d-${i}`}>Kalem</label><input id={`ql-d-${i}`} className="field__input" value={l.description} onChange={(e) => upd(i, "description", e.target.value)} placeholder="ör. Batarya değişimi (malzeme)" /></div>
           <div className="field" style={{ flex: "0 1 5rem" }}><label className="field__label" htmlFor={`ql-q-${i}`}>Miktar</label><input id={`ql-q-${i}`} className="field__input" inputMode="decimal" value={l.qty} onChange={(e) => upd(i, "qty", e.target.value.replace(",", ".").replace(/[^\d.]/g, ""))} /></div>
           <div className="field" style={{ flex: "1 1 7rem" }}><label className="field__label" htmlFor={`ql-p-${i}`}>Birim fiyat (₺)</label><input id={`ql-p-${i}`} className="field__input" inputMode="decimal" value={l.unit_price} onChange={(e) => upd(i, "unit_price", e.target.value)} /></div>
-          {lines.length > 1 && <button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label={`${i + 1}. kalemi kaldır`} onClick={() => setLines((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
+          {lines.length > 1 && <button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label={`${i + 1}. kalemi kaldır`} title={`${i + 1}. kalemi kaldır`} onClick={() => setLines((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>}
         </div>
       ))}
       {fieldError(m.error, "lines") && <span className="field__error" role="alert">{fieldError(m.error, "lines")}</span>}

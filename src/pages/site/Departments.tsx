@@ -100,7 +100,7 @@ function DepartmentRow({ d }: { d: Department }) {
       <td className="right num">{d.request_count}</td>
       <td>{d.is_active ? <Badge tone="ok">Etkin</Badge> : <Badge>Pasif</Badge>}</td>
       <td className="right nowrap">
-        {!editing && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${d.name}: yeniden adlandır`} onClick={() => setEditing(true)}><Pencil aria-hidden="true" /></button>}
+        {!editing && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${d.name}: yeniden adlandır`} title={`${d.name}: yeniden adlandır`} onClick={() => setEditing(true)}><Pencil aria-hidden="true" /></button>}
         <button className="btn btn--ghost btn--sm" type="button" disabled={m.isPending} onClick={() => m.mutate({ is_active: !d.is_active })}>{d.is_active ? "Pasifleştir" : "Etkinleştir"}</button>
       </td>
     </tr>

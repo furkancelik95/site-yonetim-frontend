@@ -43,7 +43,7 @@ export function AccountPicker({
           <span className="strong">{value.unit_name}</span> · <span className="mono xs">{value.reference_code}</span>
           {value.person_name && <span className="muted"> · {value.person_name}</span>}
         </span>
-        <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${label}: seçimi kaldır`} onClick={() => onChange(null)}>
+        <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${label}: seçimi kaldır`} title={`${label}: seçimi kaldır`} onClick={() => onChange(null)}>
           <X aria-hidden="true" />
         </button>
       </div>

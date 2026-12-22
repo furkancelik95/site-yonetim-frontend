@@ -101,9 +101,9 @@ function WeekPlan({ p, week, setWeek, manage, toTemplates }: { p: Plan; week: st
       )}
       <div className="row row--between" style={{ gap: "var(--s-2)" }}>
         <div className="row" style={{ gap: "var(--s-2)", flexWrap: "nowrap" }}>
-          <button className="btn btn--sm btn--icon" type="button" aria-label="Önceki hafta" onClick={() => setWeek(plus(week, -7))}><ChevronLeft aria-hidden="true" /></button>
+          <button className="btn btn--sm btn--icon" type="button" aria-label="Önceki hafta" title="Önceki hafta" onClick={() => setWeek(plus(week, -7))}><ChevronLeft aria-hidden="true" /></button>
           <span className="strong nowrap">{short(week)} – {short(plus(week, 6))}</span>
-          <button className="btn btn--sm btn--icon" type="button" aria-label="Sonraki hafta" onClick={() => setWeek(plus(week, 7))}><ChevronRight aria-hidden="true" /></button>
+          <button className="btn btn--sm btn--icon" type="button" aria-label="Sonraki hafta" title="Sonraki hafta" onClick={() => setWeek(plus(week, 7))}><ChevronRight aria-hidden="true" /></button>
           {p.published ? <Badge tone="ok">Yayında</Badge> : <Badge>Taslak</Badge>}
         </div>
         {manage && (
@@ -136,13 +136,13 @@ function WeekPlan({ p, week, setWeek, manage, toTemplates }: { p: Plan; week: st
                       return (
                         <span key={a.id} className={`shift-chip${c ? " shift-chip--conflict" : ""}`} title={c?.message}>
                           {t ? `${t.name} ${t.start}–${t.end}` : "?"}{c && <span className="visually-hidden"> — {c.message}</span>}
-                          {manage && !finalDays.has(d) && <button type="button" className="shift-chip__x" aria-label={`${st.full_name} ${short(d)} ${t?.name ?? ""} atamasını kaldır`} onClick={() => del.mutate({ id: a.id })}><X aria-hidden="true" /></button>}
+                          {manage && !finalDays.has(d) && <button type="button" className="shift-chip__x" aria-label={`${st.full_name} ${short(d)} ${t?.name ?? ""} atamasını kaldır`} title={`${st.full_name} ${short(d)} ${t?.name ?? ""} atamasını kaldır`} onClick={() => del.mutate({ id: a.id })}><X aria-hidden="true" /></button>}
                         </span>
                       );
                     })}
                     {manage && !finalDays.has(d) && (cell?.staff === st.id && cell.date === d ? (
                       <AssignForm staff={st.id} date={d} templates={p.templates.filter((t) => t.is_active)} onDone={() => setCell(null)} />
-                    ) : <button type="button" className="btn btn--ghost btn--sm shift-add" aria-label={`${st.full_name} ${short(d)} vardiya ekle`} onClick={() => setCell({ staff: st.id, date: d })}><Plus aria-hidden="true" /></button>)}
+                    ) : <button type="button" className="btn btn--ghost btn--sm shift-add" aria-label={`${st.full_name} ${short(d)} vardiya ekle`} title={`${st.full_name} ${short(d)} vardiya ekle`} onClick={() => setCell({ staff: st.id, date: d })}><Plus aria-hidden="true" /></button>)}
                   </td>
                 );
               })}
@@ -186,7 +186,7 @@ function Templates({ list, manage }: { list: Template[]; manage: boolean }) {
             <td className="right num">{t.break_minutes} dk</td>
             <td className="small">{[t.position, t.location].filter(Boolean).join(" · ") || "—"}</td>
             <td>{t.is_active ? <Badge tone="ok">Etkin</Badge> : <Badge>Kapalı</Badge>}</td>
-            {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${t.name} düzenle`} onClick={() => setEditing(t)}><Pencil aria-hidden="true" /></button></td>}
+            {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${t.name} düzenle`} title={`${t.name} düzenle`} onClick={() => setEditing(t)}><Pencil aria-hidden="true" /></button></td>}
           </tr>
         ))}</tbody>
       </table></div></div></div>

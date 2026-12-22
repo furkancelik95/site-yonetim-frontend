@@ -74,7 +74,7 @@ export function PeoplePage() {
                 <tr key={p.id}>
                   <td><div className="cell-person"><Avatar name={p.full_name} size="sm" soft /><span className="cell-main">{p.full_name}</span></div></td>
                   <td><MaskedContact personId={p.id} phone={p.phone} email={p.email} /></td>
-                  {actions && <td className="right nowrap">{viewAs && <ViewAsButton personId={p.id} personName={p.full_name} />}{manage && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${p.full_name} düzenle`} onClick={() => setEditing(p)}><Pencil aria-hidden="true" /></button>}</td>}
+                  {actions && <td className="right nowrap">{viewAs && <ViewAsButton personId={p.id} personName={p.full_name} />}{manage && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${p.full_name} düzenle`} title={`${p.full_name} düzenle`} onClick={() => setEditing(p)}><Pencil aria-hidden="true" /></button>}</td>}
                 </tr>
               ))}</tbody>
             </table></div>

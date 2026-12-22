@@ -440,10 +440,13 @@ export function ConfirmButton({
   danger,
   className = "btn",
   disabled,
+  label,
   onConfirm,
 }: {
   children: ReactNode;
   title: string;
+  /** Yalnız simgeli düğmede ekran okuyucu adı ve ipucu (title) */
+  label?: string;
   body: ReactNode;
   confirmLabel?: string;
   danger?: boolean;
@@ -470,7 +473,7 @@ export function ConfirmButton({
 
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={() => ref.current?.showModal()}>
+      <button type="button" className={className} disabled={disabled} aria-label={label} title={label} onClick={() => ref.current?.showModal()}>
         {children}
       </button>
       <dialog ref={ref} className="dialog" aria-labelledby={undefined} onClose={() => setError(null)}>
