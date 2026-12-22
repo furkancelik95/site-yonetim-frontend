@@ -61,6 +61,9 @@ export function DashboardPage() {
   // Kurulumdaki tesiste yönetici boş panoyla karşılaşmasın; kuruluma yönlendir (C-22)
   const setup = useSiteGet<Schemas["SetupOut"]>("/setup", undefined, { enabled: can(P.modulesManage) });
   const base = `/s/${site.slug}`;
+  // Bu ay giderleri ve kalemleri (A-BG-02): yıllık gelir-gider raporundan; aylık kalem kırılımı API'de yok
+  const now = new Date();
+  const ie = useSiteGet<Schemas["IncomeExpenseOut"]>("/reports/income-expense", { year: now.getFullYear() }, { enabled: can(P.reportsRead) });
   // Dönem seçici: KPI'lar bu ayın mı yoksa tüm zamanların mı rakamlarını gösteriyor
   const [period, setPeriod] = useState<Period>("month");
 
@@ -143,6 +146,7 @@ export function DashboardPage() {
 
       {setup.data && setup.data.status !== "live" && <SetupBanner s={setup.data} to={`${base}/kurulum`} />}
 
+      {f && <div className="section-title">Finans</div>}
       {f && (
         <div className="grid grid--kpi rise">
           <Kpi
@@ -179,6 +183,8 @@ export function DashboardPage() {
 
       <div className="grid grid--main">
         <div className="stack">
+          {(f || ie.data) && <div className="section-title">Finans ayrıntısı</div>}
+          {ie.data && <MonthExpenses r={ie.data} month={now.getMonth() + 1} to={`${base}/raporlar`} />}
           {f && (
             <div className="card">
               <div className="card__head">
@@ -267,6 +273,7 @@ export function DashboardPage() {
         </div>
 
         <div className="stack">
+          {(d.requests || d.announcements) && <div className="section-title">Talepler ve iletişim</div>}
           {d.requests && (
             <div className="card">
               <div className="card__head">
@@ -319,6 +326,40 @@ export function DashboardPage() {
             </div>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Bu ayın gider toplamı + yıl içindeki en büyük gider kalemleri (A-BG-02). */
+function MonthExpenses({ r, month, to }: { r: Schemas["IncomeExpenseOut"]; month: number; to: string }) {
+  const m = r.months.find((x) => x.month === month);
+  const top = [...r.categories].sort((a, b) => new Decimal(b.amount).cmp(a.amount)).slice(0, 5);
+  return (
+    <div className="card">
+      <div className="card__head">
+        <span className="card__icon card__icon--info"><ReceiptText aria-hidden="true" /></span>
+        <span className="card__title">Bu ay giderleri</span>
+        <Link className="card__more" to={to}>Rapor</Link>
+      </div>
+      <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
+        <div className="row row--between" style={{ alignItems: "baseline" }}>
+          <span className="small muted">Bu ay toplam gider</span>
+          <span className="strong"><Money value={m?.expense ?? "0"} /></span>
+        </div>
+        {top.length > 0 && (
+          <div>
+            <div className="small muted" style={{ marginBottom: "var(--s-2)" }}>{r.year} yılında en büyük kalemler</div>
+            <ul className="txn">
+              {top.map((c) => (
+                <li key={c.category_id}>
+                  <div className="txn__main"><div className="txn__title">{c.name}</div><div className="txn__sub">{c.count} kayıt · {formatPercent(c.share)}</div></div>
+                  <span className="txn__amount"><Money value={c.amount} /></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );
