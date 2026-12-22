@@ -58,6 +58,8 @@
   padding: 0; width: min(28rem, calc(100vw - 2rem));
   background: var(--bg-raised); color: var(--fg);
   box-shadow: var(--shadow-lg);
+  /* Tablo hücresinin içinden açılınca nowrap / sağa yaslama miras alınmasın (B-GD-01) */
+  white-space: normal; text-align: left; font-weight: 400;
 }
 .dialog::backdrop { background: rgb(15 23 42 / .5); }
 .dialog__body { padding: var(--s-5); display: grid; gap: var(--s-3); }
