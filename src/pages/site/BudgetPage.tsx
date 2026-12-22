@@ -240,12 +240,14 @@ function PlanView({ id, canManage, newPlan }: { id: string; canManage: boolean; 
               <>
                 <div className="field">
                   <label className="field__label" htmlFor="notify-on">Tebliğ tarihi</label>
-                  <input id="notify-on" className="field__input" type="date" value={notifyOn} onChange={(e) => setNotifyOn(e.target.value)} />
+                  <input id="notify-on" className="field__input" type="date" max={todayIso()} value={notifyOn} onChange={(e) => setNotifyOn(e.target.value)} aria-describedby={notifyOn < todayIso() ? "notify-past" : undefined} />
+                  {/* Geriye dönük tebliğ itiraz süresini kısaltır ya da bitmiş gösterir (C-10) */}
+                  {notifyOn < todayIso() && <span className="field__hint" id="notify-past" style={{ color: "var(--warn-fg)" }}>Geçmiş tarih: itiraz süresi {formatDate(notifyOn)} tarihinden başlar; gerçek tebliğ günü bu değilse bugünü seçin.</span>}
                 </div>
                 <ConfirmButton
                   className="btn"
                   title="Tebliğ edildi olarak işaretle"
-                  body="Proje malikleri bildirildi kabul edilir; itiraz süresi bu tarihten başlar. Bundan sonra kalemler değiştirilemez."
+                  body={<>Proje malikleri {formatDate(notifyOn)} tarihinde bildirildi kabul edilir; itiraz süresi bu tarihten başlar. Bundan sonra kalemler değiştirilemez.{notifyOn < todayIso() && <> <strong>Tarih geçmişte</strong>: itiraz süresinin bir kısmı geçmiş sayılır.</>}</>}
                   disabled={p.items.length === 0}
                   onConfirm={() => notify.mutateAsync({ notified_on: notifyOn })}
                 >
