@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api, get, newIdempotencyKey } from "./client";
 import { useSite } from "../site/SiteContext";
@@ -69,22 +70,29 @@ export function useSiteMutation<TBody, TOut>(
   const { site } = useSite();
   const qc = useQueryClient();
   const toast = useToast();
+  // Para yazan formda anahtar form başına bir kez üretilir (A-FN-04): ağ hatası ya da 5xx sonrası
+  // yeniden denemede aynı anahtar gider, sunucu işlemi ikinci kez yazmaz. Başarıda ve 4xx'te
+  // (istek işlenmedi; kullanıcı formu düzeltip yeniden gönderir) yenilenir.
+  const idemKey = useRef<string | null>(null);
   return useMutation({
     mutationFn: async (vars: TBody) => {
       const p = typeof path === "function" ? path(vars) : path;
+      if (opts?.money && !idemKey.current) idemKey.current = newIdempotencyKey();
       return api<Written<TOut>>(method, `/sites/${site.slug}${p}`, {
         // DELETE'te değişken yalnız adresi kurmak içindir, gövde gönderilmez
         body: opts?.form || method === "DELETE" ? undefined : vars,
         form: opts?.form ? (vars as unknown as FormData) : undefined,
-        idempotencyKey: opts?.money ? newIdempotencyKey() : undefined,
+        idempotencyKey: opts?.money ? idemKey.current ?? undefined : undefined,
       });
     },
     onError: (err) => {
+      if (err instanceof ApiError && err.status >= 400 && err.status < 500) idemKey.current = null;
       // Salt okunur erişim (sakin olarak görüntüleme, destek oturumu): her yazma yolu aynı açıklamayı
       // gösterir — hatayı kendisi göstermeyen düğmelerde de kullanıcı neden olmadığını görsün.
       if (err instanceof ApiError && err.code === "read_only") toast(err.message, "info");
     },
     onSuccess: (res) => {
+      idemKey.current = null;
       qc.invalidateQueries({ queryKey: ["site", site.slug] });
       const data: unknown = res?.data;
       if (isApprovalPending(data)) {
