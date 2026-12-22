@@ -5,7 +5,7 @@ import { useSiteGet } from "../../api/hooks";
 import type { Schemas } from "../../api/types";
 import { useMe } from "../../auth/AuthContext";
 import { Donut } from "../../components/charts";
-import { Avatar, Badge, ErrorState, Hero, Kpi, Loading, Money, Segmented, todayLong } from "../../components/ui";
+import { Alert, Avatar, Badge, ErrorState, Hero, Kpi, Loading, Money, Segmented, todayLong } from "../../components/ui";
 import { heroUrl } from "../../lib/cover";
 import { formatDate, formatDateTime, formatMoney, formatMoneyShort, formatPercent } from "../../lib/format";
 import { accountKind, importance, importanceTone, overdueTone, propertyKind } from "../../lib/labels";
@@ -58,6 +58,8 @@ export function DashboardPage() {
   const { site, can, shows } = useSite();
   const me = useMe();
   const q = useSiteGet<Dashboard>("/dashboard");
+  // Kurulumdaki tesiste yönetici boş panoyla karşılaşmasın; kuruluma yönlendir (C-22)
+  const setup = useSiteGet<Schemas["SetupOut"]>("/setup", undefined, { enabled: can(P.modulesManage) });
   const base = `/s/${site.slug}`;
   // Dönem seçici: KPI'lar bu ayın mı yoksa tüm zamanların mı rakamlarını gösteriyor
   const [period, setPeriod] = useState<Period>("month");
@@ -138,6 +140,8 @@ export function DashboardPage() {
   return (
     <div className="stack">
       {head}
+
+      {setup.data && setup.data.status !== "live" && <SetupBanner s={setup.data} to={`${base}/kurulum`} />}
 
       {f && (
         <div className="grid grid--kpi rise">
@@ -317,5 +321,18 @@ export function DashboardPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function SetupBanner({ s, to }: { s: Schemas["SetupOut"]; to: string }) {
+  const required = s.checklist.filter((c) => c.required);
+  const done = required.filter((c) => c.ok).length;
+  return (
+    <Alert tone="warn" title="Bu tesis henüz kurulumda">
+      <div className="row row--between" style={{ gap: "var(--s-3)", flexWrap: "wrap" }}>
+        <span>Zorunlu maddelerin {done}/{required.length} tamamlandı. Canlıya alınana kadar sakin daveti gönderilmez; panodaki sayılar kurulum bitince anlam kazanır.</span>
+        <Link className="btn btn--primary btn--sm" to={to}>Kuruluma devam et <ArrowRight aria-hidden="true" /></Link>
+      </div>
+    </Alert>
   );
 }
