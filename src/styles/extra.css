@@ -257,3 +257,35 @@ a.kpi--link:hover { box-shadow: var(--shadow-md); border-color: var(--line-stron
 a.kpi--link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a.kpi--link .kpi__label::after { content: "›"; margin-left: auto; color: var(--fg-muted); font-weight: 400; font-size: 1.125rem; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { a.kpi--link:hover { transform: none; } }
+
+/* --- Menü: açılır-kapanır gruplar (A-GN-04) ve favori yıldızı (A-GN-03) -------------- */
+.sidebar__toggle {
+  display: flex; align-items: center; gap: var(--s-2); width: 100%;
+  background: none; border: 0; cursor: pointer; text-align: left;
+  min-height: 32px; border-radius: var(--r-md);
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.sidebar__toggle:hover { color: #fff; background: var(--side-hover); }
+.sidebar__toggle:focus-visible { outline: 2px solid var(--brand-300); outline-offset: 1px; }
+.sidebar__count { margin-left: auto; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.sidebar__chev { width: 14px; height: 14px; flex: 0 0 14px; transition: transform var(--dur) var(--ease); }
+.sidebar__toggle[aria-expanded="false"] .sidebar__chev { transform: rotate(-90deg); }
+.sidebar__group:has(> .sidebar__toggle[aria-expanded="false"]) { margin-bottom: var(--s-1); }
+
+.navrow { position: relative; }
+.navrow .navlink { padding-right: 36px; }
+.navrow__star {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 30px; height: 30px; display: grid; place-items: center;
+  background: none; border: 0; border-radius: var(--r-md); cursor: pointer;
+  color: var(--side-fg-muted); opacity: 0;
+  transition: opacity var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.navrow__star svg { width: 15px; height: 15px; }
+.navrow:hover .navrow__star, .navrow:focus-within .navrow__star { opacity: 1; }
+.navrow__star:hover { color: #fff; background: var(--side-hover); }
+.navrow__star:focus-visible { opacity: 1; outline: 2px solid var(--brand-300); outline-offset: 1px; }
+.navrow__star[aria-pressed="true"] { opacity: 1; color: var(--brand-300); }
+.navrow__star[aria-pressed="true"] svg { fill: currentColor; }
+/* Dokunmatik ekranda hover yok: yıldız hep görünür (ui-ux: yalnız hover'a dayanma) */
+@media (hover: none) { .navrow__star { opacity: .6; } }
