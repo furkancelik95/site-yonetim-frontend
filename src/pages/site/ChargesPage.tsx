@@ -5,7 +5,7 @@ import { Building2, CalendarDays, ClipboardList, ReceiptText } from "lucide-reac
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Page, Schemas } from "../../api/types";
 import { Alert, Avatar, Badge, ConfirmButton, Empty, ErrorState, Field, FormError, Kpi, Loading, Money, PageHead, Pager, SubmitButton, fieldError } from "../../components/ui";
-import { formatDate, formatDateTime, formatMoney, formatMoneyShort, parseMoneyInput } from "../../lib/format";
+import { formatDate, formatDateTime, formatMoney, formatMoneyShort, parseMoneyInput, todayIso } from "../../lib/format";
 import { useUrlState } from "../../lib/hooks";
 import { accountKind, adjustmentStatus, adjustmentTone, chargeSource, diffFlag, diffFlagTone, runStatus, runTone, warningKind } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
@@ -81,6 +81,10 @@ function PreviewView({ p, canPost, s, set, side }: { p: Preview; canPost: boolea
   const blocked = p.already_charged || p.charge_count === 0 || !!p.open_draft_id;
   const dates: DateBody = { charge_date: s.charge_date || p.charge_date, due_date: s.due_date || p.due_date };
   const fromRules = p.source === "billing_rule";
+  // Kayıttan sonra önizleme bir sonraki döneme geçer; adresteki eski tarihler kalırsa
+  // yeni dönemin tahakkuk tarihiyle çelişip "vade tahakkuktan önce olamaz" hatası verir (C-11).
+  const resetDates = () => set({ charge_date: "", due_date: "", page: "1" });
+  const duePast = !!dates.due_date && dates.due_date < todayIso();
 
   const previewCard = (
       <div className="card">
@@ -117,6 +121,11 @@ function PreviewView({ p, canPost, s, set, side }: { p: Preview; canPost: boolea
           {p.approval_required && !p.already_charged && (
             <Alert tone="info" title="Tahakkuk onay kuralı var">Kaydettiğinizde koşu onaya gider; onaylanınca tahakkuk tarihinde kesinleşir. Deftere o zamana kadar bir şey yazılmaz.</Alert>
           )}
+          {duePast && !p.already_charged && (
+            <Alert tone="warn" title="Son ödeme tarihi geçmişte">
+              Son ödeme {formatDate(dates.due_date)}, bugünden önce. Borçlar vadesi geçmiş olarak yazılır; yukarıdan ileri bir tarih seçin.
+            </Alert>
+          )}
           <WarningsAlert warnings={p.warnings} />
           {p.not_due_items.length > 0 && <p className="small muted mb-0">Bu dönem kesilmeyen kalemler (takvimi gelmedi): {p.not_due_items.join(", ")}</p>}
 
@@ -137,11 +146,11 @@ function PreviewView({ p, canPost, s, set, side }: { p: Preview; canPost: boolea
                     </p>
                   </>
                 }
-                onConfirm={() => post.mutateAsync(dates)}
+                onConfirm={async () => { await post.mutateAsync(dates); resetDates(); }}
               >
                 {p.approval_required ? "Onaya gönder" : "Tahakkuku kaydet"}
               </ConfirmButton>
-              <button type="button" className="btn" disabled={blocked || draft.isPending} aria-busy={draft.isPending || undefined} onClick={() => draft.mutate(dates)}>
+              <button type="button" className="btn" disabled={blocked || draft.isPending} aria-busy={draft.isPending || undefined} onClick={() => draft.mutate(dates, { onSuccess: resetDates })}>
                 {draft.isPending && <span className="spinner" aria-hidden="true" />}
                 Taslak hazırla
               </button>
