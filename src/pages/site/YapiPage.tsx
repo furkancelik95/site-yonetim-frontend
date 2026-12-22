@@ -147,7 +147,7 @@ function UnitTypeForm({ t, onDone }: { t: UnitType | null; onDone: () => void })
         <FormError error={m.error} />
         <div className="grid grid--kpi">
           <Field label="Ad" required error={fieldError(m.error, "name")}>{(p) => <input {...p} className="field__input" maxLength={40} placeholder="ör. 3+1" value={f.name} onChange={(e) => setF((x) => ({ ...x, name: e.target.value }))} />}</Field>
-          <Field label="Katsayı" hint="Aidat kuralında tipe göre dağıtımda; 1 = standart" error={fieldError(m.error, "weight")}>{(p) => <input {...p} className="field__input" inputMode="decimal" value={f.weight} onChange={(e) => setF((x) => ({ ...x, weight: e.target.value }))} />}</Field>
+          <Field label="Katsayı" hint="Tipe göre dağıtımda kullanılır (1 = standart, ör. villa 1,4). Aidat kuralında tip bazında ayrıca değiştirilebilir." error={fieldError(m.error, "weight")}>{(p) => <input {...p} className="field__input" inputMode="decimal" value={f.weight} onChange={(e) => setF((x) => ({ ...x, weight: e.target.value }))} />}</Field>
           <Field label="Sıra">{(p) => <input {...p} className="field__input" inputMode="numeric" value={f.sort_order} onChange={(e) => setF((x) => ({ ...x, sort_order: e.target.value.replace(/\D/g, "").slice(0, 3) }))} />}</Field>
         </div>
       </div>

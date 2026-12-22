@@ -100,6 +100,7 @@ function PreviewView({ p, canPost, s, set, side }: { p: Preview; canPost: boolea
             <div className="field">
               <label className="field__label" htmlFor="c-date">Tahakkuk tarihi</label>
               <input id="c-date" className="field__input" type="date" value={dates.charge_date ?? ""} onChange={(e) => set({ charge_date: e.target.value })} />
+              <span className="field__hint">Gelecek ayı görmek için o ayın 1'ini seçin; önizlemede bir şey kaydedilmez.</span>
             </div>
             <div className="field">
               <label className="field__label" htmlFor="c-due">Son ödeme tarihi</label>
