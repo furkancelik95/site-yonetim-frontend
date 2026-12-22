@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Building2, Car, Home, Layers, Percent, PieChart, Plus, Store, UserX, Warehouse } from "lucide-react";
+import { Building2, Car, Eye, Home, Layers, Percent, PieChart, Plus, Store, UserX, Warehouse } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Page, Schemas } from "../../api/types";
 import { Alert, Avatar, Empty, ErrorState, Field, FormError, IconChip, Kpi, Loading, PageHead, Pager, SubmitButton, fieldError } from "../../components/ui";
@@ -9,6 +9,7 @@ import { useDebounced, useUrlState } from "../../lib/hooks";
 import { unitUsage } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
 import type { StructureSummary } from "./YapiPage";
+import { UnitQuickView } from "./UnitQuickView";
 
 type Unit = Schemas["UnitListItem"];
 type Block = Schemas["BlockOut"];
@@ -38,6 +39,9 @@ export function UnitsPage() {
   const items = units.data?.items ?? [];
   const allOn = items.length > 0 && items.every((u) => sel.includes(u.id));
   const toggleAll = () => setSel(allOn ? sel.filter((id) => !items.some((u) => u.id === id)) : [...new Set([...sel, ...items.map((u) => u.id)])]);
+  // Hızlı bakış (A-GN-01): sayfadan çıkmadan özet; filtre ve sayfa yerinde kalır
+  const [peek, setPeek] = useState<string | null>(null);
+  const peekIdx = items.findIndex((u) => u.id === peek);
   const toggleOne = (id: string) => setSel((x) => (x.includes(id) ? x.filter((i) => i !== id) : [...x, id]));
 
   return (
@@ -94,7 +98,7 @@ export function UnitsPage() {
           <span className="card__icon card__icon--accent"><Building2 aria-hidden="true" /></span>
           <div>
             <div className="card__title">Bağımsız bölümler</div>
-            {units.data && <div className="card__meta">{units.data.total} kayıt</div>}
+            {units.data && <div className="card__meta">{units.data.total} kayıt · satıra çift tıklayınca hızlı bakış açılır</div>}
           </div>
           <div className="card__tools">
             <div className="field">
@@ -132,13 +136,15 @@ export function UnitsPage() {
                     <th scope="col" className="right">Arsa payı</th>
                     <th scope="col">Malik</th>
                     <th scope="col">Kiracı</th>
+                    <th scope="col"><span className="visually-hidden">Hızlı bakış</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {units.data.items.map((u) => {
                     const UsageIcon = USAGE_ICON[u.usage] ?? Building2;
                     return (
-                      <tr key={u.id} style={!u.is_active ? { opacity: 0.6 } : undefined}>
+                      <tr key={u.id} className="row--peek" aria-current={peek === u.id || undefined} style={!u.is_active ? { opacity: 0.6 } : undefined}
+                        onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest("a, button, input, select")) setPeek(u.id); }}>
                         {manage && <td><input type="checkbox" aria-label={`${u.display_name} seç`} checked={sel.includes(u.id)} onChange={() => toggleOne(u.id)} /></td>}
                         <td>
                           <div className="cell-chip">
@@ -168,6 +174,7 @@ export function UnitsPage() {
                             <div className="cell-person"><Avatar name={u.tenant_names[0]} size="sm" soft /><span>{u.tenant_names.join(", ")}</span></div>
                           ) : "—"}
                         </td>
+                        <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${u.display_name}: hızlı bakış`} title={`${u.display_name}: hızlı bakış`} onClick={() => setPeek(u.id)}><Eye aria-hidden="true" /></button></td>
                       </tr>
                     );
                   })}
@@ -182,6 +189,11 @@ export function UnitsPage() {
           </div>
         )}
       </div>
+      {peek && peekIdx >= 0 && (
+        <UnitQuickView unitId={peek} position={`${peekIdx + 1} / ${items.length}`} onClose={() => setPeek(null)}
+          onPrev={peekIdx > 0 ? () => setPeek(items[peekIdx - 1]!.id) : undefined}
+          onNext={peekIdx < items.length - 1 ? () => setPeek(items[peekIdx + 1]!.id) : undefined} />
+      )}
     </div>
   );
 }

@@ -30,7 +30,7 @@ type Perm = "visitors" | "packages" | "reservations" | "requests";
 type Household = Schemas["HouseholdOut"];
 const PERMS: Perm[] = ["visitors", "packages", "reservations", "requests"];
 
-const WARN: Record<string, string> = {
+export const WARN: Record<string, string> = {
   no_owner: "Bölümün maliki yok; demirbaş ve yatırım giderleri kimseye yazılamaz.",
   shares_incomplete: "Malik hisseleri toplamı %100 değil; malike yazılan giderler eksik dağıtılır.",
   no_land_share: "Arsa payı girilmemiş; arsa payına göre dağıtılan giderlerde bu bölüm pay almaz.",

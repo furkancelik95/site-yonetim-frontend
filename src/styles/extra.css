@@ -289,3 +289,22 @@ a.kpi--link .kpi__label::after { content: "›"; margin-left: auto; color: var(-
 .navrow__star[aria-pressed="true"] svg { fill: currentColor; }
 /* Dokunmatik ekranda hover yok: yıldız hep görünür (ui-ux: yalnız hover'a dayanma) */
 @media (hover: none) { .navrow__star { opacity: .6; } }
+
+/* --- Hızlı bakış: sağdan açılan pencere (A-GN-01 / C-18) ------------------------------ */
+.dialog.sheet {
+  margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh;
+  width: min(30rem, 100vw); border-radius: 0; border-width: 0 0 0 1px;
+  grid-template-rows: auto 1fr auto;
+}
+.dialog.sheet[open] { display: grid; animation: sheet-in 200ms ease-out; }
+@keyframes sheet-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet__head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3);
+  padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--line);
+}
+.sheet__body { overflow-y: auto; padding: var(--s-5); display: grid; gap: var(--s-4); align-content: start; }
+.sheet__foot { border-radius: 0; }
+.sheet__label { font-size: .8125rem; font-weight: 600; color: var(--fg-muted); margin-bottom: var(--s-2); }
+.sheet__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.row--peek[aria-current="true"] > td { background: var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) { .dialog.sheet[open] { animation: none; } }
