@@ -128,6 +128,11 @@ export function DashboardPage() {
     });
   }
 
+  // Yönetim şirketi rolünden türeyen erişimde ya da platform destek oturumunda "bugün ne yapmalıyım"
+  // listesi gösterilmez; bu işler sitenin kendi yöneticisinindir (A-PY-01).
+  const access = me.sites.find((x) => x.slug === site.slug);
+  const siteOperator = !access || (!access.is_derived && access.access_mode === "member");
+
   const openTotal = d.requests ? d.requests.open + d.requests.in_progress + d.requests.waiting : 0;
 
   return (
@@ -141,19 +146,20 @@ export function DashboardPage() {
             tone={rateTone}
             icon={<TrendingUp aria-hidden="true" />}
             value={formatPercent(shownRate)}
+            to={can(P.reportsRead) ? `${base}/raporlar` : undefined}
             delta={otherRate !== null ? { tone: "info", label: `${period === "month" ? "toplam" : "bu ay"} ${formatPercent(otherRate)}` } : undefined}
           />
-          <Kpi label="Toplam açık bakiye" tone="danger" icon={<Wallet aria-hidden="true" />} value={formatMoneyShort(f.open_balance)} note={`${f.debtor_count} borçlu hesap`} />
-          <Kpi label={period === "month" ? "Bu ay tahakkuk" : "Toplam tahakkuk"} icon={<ReceiptText aria-hidden="true" />} value={formatMoneyShort(charged)} note={`${formatMoneyShort(collected)} tahsil edildi`} />
+          <Kpi to={can(P.financeRead) ? `${base}/borclular` : undefined} label="Toplam açık bakiye" tone="danger" icon={<Wallet aria-hidden="true" />} value={formatMoneyShort(f.open_balance)} note={`${f.debtor_count} borçlu hesap`} />
+          <Kpi to={can(P.financeRead) ? `${base}/tahakkuk` : undefined} label={period === "month" ? "Bu ay tahakkuk" : "Toplam tahakkuk"} icon={<ReceiptText aria-hidden="true" />} value={formatMoneyShort(charged)} note={`${formatMoneyShort(collected)} tahsil edildi`} />
           {d.cash_balance !== null && d.cash_balance !== undefined ? (
-            <Kpi label="Kasa ve banka" tone="accent" icon={<Landmark aria-hidden="true" />} value={formatMoneyShort(d.cash_balance)} note="tüm hesapların toplamı" />
+            <Kpi to={can(P.cashRead) ? `${base}/kasa` : undefined} label="Kasa ve banka" tone="accent" icon={<Landmark aria-hidden="true" />} value={formatMoneyShort(d.cash_balance)} note="tüm hesapların toplamı" />
           ) : (
-            d.requests && <Kpi label="Açık talep" icon={<Wrench aria-hidden="true" />} value={openTotal} />
+            d.requests && <Kpi to={shows(M.requests, P.requestsRead) || shows(M.requests, P.requestsAssigned) ? `${base}/talepler` : undefined} label="Açık talep" icon={<Wrench aria-hidden="true" />} value={openTotal} />
           )}
         </div>
       )}
 
-      <div>
+      {siteOperator && <div>
         <div className="attn-head">
           <div className="section-title">Bugün ilgilenilmesi gerekenler</div>
           <span className="attn-head__count" aria-label={`${actions.length} madde`}>{actions.length}</span>
@@ -165,7 +171,7 @@ export function DashboardPage() {
             <Attention tone="ok" title="Acil ilgilenilmesi gereken bir şey yok" body="Acil talep ve 30 günü aşan borç bulunmuyor." />
           )}
         </div>
-      </div>
+      </div>}
 
       <div className="grid grid--main">
         <div className="stack">

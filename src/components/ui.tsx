@@ -317,7 +317,10 @@ export function Kpi({
   small,
   icon,
   delta,
+  to,
 }: {
+  /** Verilirse kart tıklanır; ilgili ayrıntı ekranına gider (A-BG-03). */
+  to?: string;
   label: string;
   value: ReactNode;
   note?: ReactNode;
@@ -327,8 +330,9 @@ export function Kpi({
   delta?: { tone: "ok" | "warn" | "danger" | "info" | "muted"; label: ReactNode; dir?: "up" | "down" | "flat" };
 }) {
   const DeltaIcon = delta?.dir === "up" ? ArrowUpRight : delta?.dir === "down" ? ArrowDownRight : delta?.dir === "flat" ? Minus : null;
-  return (
-    <div className={`kpi${tone ? ` kpi--${tone}` : ""}`}>
+  const cls = `kpi${tone ? ` kpi--${tone}` : ""}${to ? " kpi--link" : ""}`;
+  const inner = (
+    <>
       <span className="kpi__label">
         {icon && (
           <span className="kpi__icon" aria-hidden="true">
@@ -349,8 +353,9 @@ export function Kpi({
           {note && <span>{note}</span>}
         </span>
       )}
-    </div>
+    </>
   );
+  return to ? <Link className={cls} to={to}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
 /* ---------- Sayfalama ---------- */
