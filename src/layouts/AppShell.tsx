@@ -166,7 +166,7 @@ function Group({ label, children, collapsible = true }: { label: string; childre
   if (!collapsible) {
     return (
       <div className="sidebar__group">
-        <div className="sidebar__label">{label}</div>
+        <div className="sidebar__label" data-label={label}>{label}</div>
         {children}
       </div>
     );
@@ -181,7 +181,7 @@ function Group({ label, children, collapsible = true }: { label: string; childre
   }
   return (
     <div className="sidebar__group">
-      <button type="button" className="sidebar__label sidebar__toggle" aria-expanded={open} aria-controls={id} onClick={toggle}>
+      <button type="button" className="sidebar__label sidebar__toggle" data-label={label} aria-expanded={open} aria-controls={id} onClick={toggle}>
         <span>{label}</span>
         <span className="sidebar__count" aria-hidden="true">{items.length}</span>
         <ChevronDown aria-hidden="true" className="sidebar__chev" />

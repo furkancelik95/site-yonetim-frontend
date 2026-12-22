@@ -167,7 +167,7 @@ export function PageHead({ title, subtitle, actions, eyebrow, photo, band = true
     if (!band) return;
     // Ayrıntı sayfalarında (cari, makbuz…) site menüsünde eşleşen öğe yoktur; yalnızca "Siteler"
     // listesindeki site bağlantısı etkin görünür. O bağlantı sayfanın kendisi olmadığından atlanır.
-    const groupOf = (el: Element) => el.closest(".sidebar__group")?.querySelector(".sidebar__label")?.textContent?.trim().toLocaleLowerCase("tr-TR") ?? "";
+    const groupOf = (el: Element) => el.closest(".sidebar__group")?.querySelector<HTMLElement>(".sidebar__label")?.dataset.label?.trim().toLocaleLowerCase("tr-TR") ?? "";
     const active = [...document.querySelectorAll('.sidebar .navlink[aria-current="page"]')].find((el) => groupOf(el) !== "siteler");
     const group = active ? groupOf(active) : "";
     setTone(group.startsWith("operasyon") ? "teal" : group.startsWith("yönetim") ? "violet" : group.startsWith("finans") ? "indigo" : "blue");
@@ -214,7 +214,7 @@ function useNavGroupLabel(enabled: boolean): string {
   const [label, setLabel] = useState("");
   useEffect(() => {
     if (!enabled) return;
-    const groupOf = (el: Element) => el.closest(".sidebar__group")?.querySelector(".sidebar__label")?.textContent?.trim() ?? "";
+    const groupOf = (el: Element) => el.closest(".sidebar__group")?.querySelector<HTMLElement>(".sidebar__label")?.dataset.label?.trim() ?? "";
     // "Siteler" listesindeki site bağlantısı ayrıntı sayfalarında da etkin görünür; grup adı sayılmaz
     const active = [...document.querySelectorAll('.sidebar .navlink[aria-current="page"]')].find((el) => groupOf(el) !== "Siteler");
     setLabel(active ? groupOf(active) : "");
