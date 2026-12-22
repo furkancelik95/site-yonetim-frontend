@@ -48,6 +48,7 @@ export function YapiPage() {
 }
 
 function Blocks({ manage }: { manage: boolean }) {
+  const { site } = useSite();
   const q = useSiteGet<Page<Block>>("/blocks", { page_size: 200 });
   const [editing, setEditing] = useState<Block | "new" | null>(null);
   return (
@@ -62,10 +63,10 @@ function Blocks({ manage }: { manage: boolean }) {
               <thead><tr><th scope="col">Blok</th><th scope="col" className="right">Kat</th><th scope="col">Asansör</th><th scope="col" className="right">Bağımsız bölüm</th><th scope="col" className="right">Sıra</th>{manage && <th scope="col"><span className="visually-hidden">İşlem</span></th>}</tr></thead>
               <tbody>{q.data.items.map((b) => (
                 <tr key={b.id}>
-                  <td><div className="cell-chip"><IconChip><Layers /></IconChip><span className="cell-main">{b.name}</span></div></td>
+                  <td><div className="cell-chip"><IconChip><Layers /></IconChip><Link className="cell-main" to={`/s/${site.slug}/daireler?block=${b.id}`} title={`${b.name} bloğundaki bağımsız bölümleri listele`}>{b.name}</Link></div></td>
                   <td className="right num">{b.floor_count ?? "—"}</td>
                   <td className="small">{b.has_elevator ? <Badge tone="ok">Var</Badge> : <span className="muted">Yok</span>}</td>
-                  <td className="right num">{b.unit_count}</td>
+                  <td className="right num"><Link to={`/s/${site.slug}/daireler?block=${b.id}`} aria-label={`${b.name} bloğundaki ${b.unit_count} bağımsız bölümü listele`}>{b.unit_count}</Link></td>
                   <td className="right num small">{b.sort_order}</td>
                   {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${b.name} bloğunu düzenle`} onClick={() => setEditing(b)}><Pencil aria-hidden="true" /></button></td>}
                 </tr>
