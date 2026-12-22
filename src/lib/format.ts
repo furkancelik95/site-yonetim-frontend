@@ -204,3 +204,19 @@ export function withSuffix(shown: string | number, kind: "i" | "den" | "e"): str
   else suffix = (word.hard ? "t" : "d") + TWO[word.v] + "n";
   return `${text}'${suffix}`;
 }
+
+// --- Adres kısaltması (slug) önizlemesi -----------------------------------------------
+// Backend kuralının birebir kopyası (docs/04 §11, domain/text.py slugify): yalnız ÖNİZLEME içindir,
+// kaydedilen değeri backend üretir (benzersizlik ve düzeltme `slug_adjusted` ile bildirilir).
+const SLUG_MAP: Record<string, string> = { ç: "c", Ç: "c", ğ: "g", Ğ: "g", ı: "i", I: "i", İ: "i", i: "i", ö: "o", Ö: "o", ş: "s", Ş: "s", ü: "u", Ü: "u" };
+export function slugPreview(name: string): string {
+  const mapped = Array.from(name.trim()).map((ch) => SLUG_MAP[ch] ?? ch).join("");
+  const lowered = mapped.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  return lowered
+    .replace(/[\s\-_.]+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "");
+}

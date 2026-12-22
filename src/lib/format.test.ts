@@ -1,4 +1,4 @@
-import { formatDate, formatIban, withSuffix, formatMoney, formatMonth, parseMoneyInput, trUpper } from "./format";
+import { formatDate, formatIban, withSuffix, slugPreview, formatMoney, formatMonth, parseMoneyInput, trUpper } from "./format";
 
 describe("formatMoney", () => {
   it("metin tutarı tr-TR biçiminde gösterir", () => {
@@ -50,4 +50,14 @@ describe("withSuffix", () => {
   it.each([
     ["2", "2'ye"], ["10", "10'a"], ["6", "6'ya"], ["5", "5'e"],
   ])("yönelme %s → %s", (n, out) => expect(withSuffix(n, "e")).toBe(out));
+});
+
+describe("slugPreview", () => {
+  it.each([
+    ["Aksu Konakları", "aksu-konaklari"],
+    ["  İstanbul Çağdaş Şehir ", "istanbul-cagdas-sehir"],
+    ["TEST-Claude Lale Evleri", "test-claude-lale-evleri"],
+    ["A.B_C  D", "a-b-c-d"],
+    ["Gül & Ömür (Blok)", "gul-omur-blok"],
+  ])("%s → %s", (n, out) => expect(slugPreview(n)).toBe(out));
 });
