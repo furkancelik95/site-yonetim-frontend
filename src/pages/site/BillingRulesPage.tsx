@@ -370,7 +370,8 @@ function VersionFormBody({
         </div>
         {f.scope_kind === "blocks" && (
           <div className="row" style={{ gap: "var(--s-3)", flexWrap: "wrap", marginTop: "var(--s-2)" }}>
-            {(blocks.data?.items ?? []).map((b) => <label key={b.id} className="check"><input type="checkbox" checked={f.scope_block_ids.includes(b.id)} onChange={() => set("scope_block_ids", toggle(f.scope_block_ids, b.id))} /> {b.name}</label>)}
+            {(blocks.data?.items ?? []).map((b) => <label key={b.id} className="check"><input type="checkbox" checked={f.scope_block_ids.includes(b.id)} onChange={() => set("scope_block_ids", toggle(f.scope_block_ids, b.id))} /> {b.name}{b.has_elevator ? <span className="muted small"> · asansörlü</span> : null}</label>)}
+            {(blocks.data?.items ?? []).some((b) => b.has_elevator) && <button type="button" className="btn btn--sm" onClick={() => set("scope_block_ids", (blocks.data?.items ?? []).filter((b) => b.has_elevator).map((b) => b.id))}>Yalnız asansörlü bloklar</button>}
           </div>
         )}
         {f.scope_kind === "unit_types" && (
