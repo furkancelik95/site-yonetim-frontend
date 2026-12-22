@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Building2, Car, Home, Layers, Percent, Plus, Store, UserX, Warehouse } from "lucide-react";
+import { Building2, Car, Home, Layers, Percent, PieChart, Plus, Store, UserX, Warehouse } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Page, Schemas } from "../../api/types";
 import { Alert, Avatar, Empty, ErrorState, Field, FormError, IconChip, Kpi, Loading, PageHead, Pager, SubmitButton, fieldError } from "../../components/ui";
@@ -61,11 +61,12 @@ export function UnitsPage() {
             <>
               <Kpi label="Bölüm" icon={<Building2 aria-hidden="true" />} value={sum.data.active_unit_count} note={sum.data.unit_count !== sum.data.active_unit_count ? `${sum.data.unit_count - sum.data.active_unit_count} pasif` : "tümü etkin"} />
               <Kpi label="Blok" icon={<Layers aria-hidden="true" />} value={sum.data.block_count} note={`${sum.data.common_area_count} ortak alan`} />
-              <Kpi label="Maliksiz bölüm" icon={<UserX aria-hidden="true" />} tone={sum.data.units_without_owner.length ? "danger" : "ok"} value={sum.data.units_without_owner.length} note={sum.data.units_shares_incomplete.length ? `${sum.data.units_shares_incomplete.length} bölümde hisse eksik` : "hisseler tam"} />
+              <Kpi label="Maliksiz bölüm" icon={<UserX aria-hidden="true" />} tone={sum.data.units_without_owner.length ? "danger" : "ok"} value={sum.data.units_without_owner.length} note={sum.data.units_without_owner.length ? "gider yazılamaz" : "tamam"} />
+              <Kpi label="Hissesi eksik bölüm" icon={<PieChart aria-hidden="true" />} tone={sum.data.units_shares_incomplete.length ? "warn" : "ok"} value={sum.data.units_shares_incomplete.length} note={sum.data.units_shares_incomplete.length ? "toplam %100 değil" : "tamam"} />
               <Kpi label="Arsa payı" icon={<Percent aria-hidden="true" />} tone={sum.data.land_share_mismatch ? "warn" : undefined} value={sum.data.land_share_denominator ? `${sum.data.land_share_sum} / ${sum.data.land_share_denominator}` : "—"} note={sum.data.land_share_mismatch ? "toplam paydaya eşit değil" : sum.data.units_without_land_share ? `${sum.data.units_without_land_share} bölümde yok` : "tamam"} />
             </>
           ) : (
-            [0, 1, 2, 3].map((i) => <div key={i} className="skeleton skel__kpi" aria-hidden="true" />)
+            [0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton skel__kpi" aria-hidden="true" />)
           )}
         </div>
       )}
