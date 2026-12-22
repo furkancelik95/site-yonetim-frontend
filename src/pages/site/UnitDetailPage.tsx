@@ -61,7 +61,7 @@ export function UnitDetailPage() {
   return (
     <div className="stack">
       <PageHead
-        title={`Bölüm ${u.display_name}`}
+        title={`Bağımsız bölüm ${u.display_name}`}
         subtitle={[u.block.name + " blok", u.floor !== null && u.floor !== undefined ? `${u.floor}. kat` : null, u.unit_type?.name, unitUsage(u.usage), !u.is_active ? "Pasif" : null].filter(Boolean).join(" · ")}
         actions={<>
           <Link className="btn" to={`${base}/daireler`}>Daireler</Link>
@@ -86,7 +86,7 @@ export function UnitDetailPage() {
       {panel === "transfer" && <TransferForm u={u} onDone={() => setPanel(null)} />}
 
       <div className="card">
-        <div className="card__head"><span className="card__icon card__icon--accent"><Building2 aria-hidden="true" /></span><span className="card__title">Bölüm bilgisi</span>{manage && <button className="btn btn--ghost btn--sm ml-auto" type="button" onClick={() => toggle("edit")}>Düzenle</button>}</div>
+        <div className="card__head"><span className="card__icon card__icon--accent"><Building2 aria-hidden="true" /></span><span className="card__title">Bağımsız bölüm bilgisi</span>{manage && <button className="btn btn--ghost btn--sm ml-auto" type="button" onClick={() => toggle("edit")}>Düzenle</button>}</div>
         <div className="card__body">
           <dl className="facts">
             <div><dt>Brüt alan</dt><dd>{formatArea(u.gross_area)}</dd></div>
@@ -481,7 +481,7 @@ function IdentityForm({ u, onDone }: { u: Unit; onDone: () => void }) {
       <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
         <FormError error={m.error} />
         <div className="grid grid--kpi">
-          <Field label="Bölüm no" required error={fieldError(m.error, "number")}>{(p) => <input {...p} className="field__input" value={f.number} onChange={(e) => setF((x) => ({ ...x, number: e.target.value }))} />}</Field>
+          <Field label="Bağımsız bölüm no" required error={fieldError(m.error, "number")}>{(p) => <input {...p} className="field__input" value={f.number} onChange={(e) => setF((x) => ({ ...x, number: e.target.value }))} />}</Field>
           <Field label="Kat" error={fieldError(m.error, "floor")}>{(p) => <input {...p} className="field__input" inputMode="numeric" value={f.floor} onChange={(e) => setF((x) => ({ ...x, floor: e.target.value.replace(/[^\d-]/g, "").slice(0, 3) }))} />}</Field>
           <Field label="Kullanım" error={fieldError(m.error, "usage")}>{(p) => <select {...p} className="field__input" value={f.usage} onChange={(e) => setF((x) => ({ ...x, usage: e.target.value }))}>{["residential", "commercial", "storage", "parking"].map((k) => <option key={k} value={k}>{unitUsage(k)}</option>)}</select>}</Field>
           {f.usage === "commercial" && <Field label="Ticari unvan" error={fieldError(m.error, "commercial_title")}>{(p) => <input {...p} className="field__input" maxLength={120} value={f.commercial_title} onChange={(e) => setF((x) => ({ ...x, commercial_title: e.target.value }))} />}</Field>}

@@ -50,7 +50,7 @@ export function UnitsPage() {
             <Link className="btn" to={`/s/${site.slug}/yapi`}>Yapı tanımları</Link>
             <Link className="btn" to={`/s/${site.slug}/belge/hazirun`}>Hazirun listesi</Link>
             <Link className="btn" to={`/s/${site.slug}/iceri-aktar`}>Excel'den aktar</Link>
-            <button className="btn btn--primary" type="button" onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Plus aria-hidden="true" /> Bölüm ekle</button>
+            <button className="btn btn--primary" type="button" onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Plus aria-hidden="true" /> Bağımsız bölüm ekle</button>
           </>
         )}
       />
@@ -59,7 +59,7 @@ export function UnitsPage() {
         <div className={`grid grid--kpi${sum.data ? " rise" : ""}`}>
           {sum.data ? (
             <>
-              <Kpi label="Bölüm" icon={<Building2 aria-hidden="true" />} value={sum.data.active_unit_count} note={sum.data.unit_count !== sum.data.active_unit_count ? `${sum.data.unit_count - sum.data.active_unit_count} pasif` : "tümü etkin"} />
+              <Kpi label="Bağımsız bölüm" icon={<Building2 aria-hidden="true" />} value={sum.data.active_unit_count} note={sum.data.unit_count !== sum.data.active_unit_count ? `${sum.data.unit_count - sum.data.active_unit_count} pasif` : "tümü etkin"} />
               <Kpi label="Blok" icon={<Layers aria-hidden="true" />} value={sum.data.block_count} note={`${sum.data.common_area_count} ortak alan`} />
               <Kpi label="Maliksiz bölüm" icon={<UserX aria-hidden="true" />} tone={sum.data.units_without_owner.length ? "danger" : "ok"} value={sum.data.units_without_owner.length} note={sum.data.units_without_owner.length ? "gider yazılamaz" : "tamam"} />
               <Kpi label="Hissesi eksik bölüm" icon={<PieChart aria-hidden="true" />} tone={sum.data.units_shares_incomplete.length ? "warn" : "ok"} value={sum.data.units_shares_incomplete.length} note={sum.data.units_shares_incomplete.length ? "toplam %100 değil" : "tamam"} />
@@ -99,7 +99,7 @@ export function UnitsPage() {
           <div className="card__tools">
             <div className="field">
               <label className="field__label" htmlFor="unit-q">Ara</label>
-              <input id="unit-q" className="field__input" type="search" placeholder="Bölüm, malik ya da kiracı adı" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input id="unit-q" className="field__input" type="search" placeholder="Bağımsız bölüm, malik ya da kiracı adı" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <div className="field">
               <label className="field__label" htmlFor="unit-block">Blok</label>
@@ -117,7 +117,7 @@ export function UnitsPage() {
             <div className="card__body"><ErrorState error={units.error} onRetry={() => units.refetch()} /></div>
           ) : units.data.items.length === 0 ? (
             <Empty title={s.q || s.block ? "Aramaya uyan bölüm yok" : "Henüz bölüm yok"} icon={<Building2 aria-hidden="true" />}>
-              {s.q || s.block ? "Arama ya da blok filtresini değiştirin." : "Bölüm ekleyin ya da Excel'den toplu aktarın."}
+              {s.q || s.block ? "Arama ya da blok filtresini değiştirin." : "Bağımsız bölüm ekleyin ya da Excel'den toplu aktarın."}
             </Empty>
           ) : (
             <div className="table-wrap">
@@ -126,7 +126,7 @@ export function UnitsPage() {
                 <thead>
                   <tr>
                     {manage && <th scope="col" style={{ width: 44 }}><input type="checkbox" aria-label="Sayfadaki bölümleri seç" checked={allOn} onChange={toggleAll} /></th>}
-                    <th scope="col">Bölüm</th>
+                    <th scope="col">Bağımsız bölüm</th>
                     <th scope="col">Tip</th>
                     <th scope="col" className="right">Brüt m²</th>
                     <th scope="col" className="right">Arsa payı</th>
@@ -245,7 +245,7 @@ function NewUnitForm({ blocks, onDone }: { blocks: Block[]; onDone: () => void }
               </select>
             )}
           </Field>
-          <Field label="Bölüm no" required error={fieldError(m.error, "number")}>
+          <Field label="Bağımsız bölüm no" required error={fieldError(m.error, "number")}>
             {(p) => <input {...p} className="field__input" value={f.number} onChange={up("number")} />}
           </Field>
           <Field label="Kat" error={fieldError(m.error, "floor")}>

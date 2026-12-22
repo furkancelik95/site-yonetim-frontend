@@ -17,7 +17,7 @@ export type StructureSummary = Schemas["StructureSummaryOut"];
 const AREA_KINDS = ["pool", "hall", "gym", "garden", "playground", "parking", "technical", "roof", "other"];
 /** Ortak alan türü → ikon (dekoratif; tür metni yanında yazılı) */
 const AREA_ICON: Record<string, typeof Home> = { pool: Waves, hall: DoorOpen, gym: Dumbbell, garden: Trees, playground: Baby, parking: Car, technical: Wrench, roof: Home, other: MapPin };
-const TABS = [["bloklar", "Bloklar"], ["tipler", "Bölüm tipleri"], ["ortak", "Ortak alanlar"]] as const;
+const TABS = [["bloklar", "Bloklar"], ["tipler", "Bağımsız bölüm tipleri"], ["ortak", "Ortak alanlar"]] as const;
 
 /** Yapı tanımları (YAP-02): bloklar, bölüm tipleri, ortak alanlar; yapının sağlık özeti. */
 export function YapiPage() {
@@ -32,7 +32,7 @@ export function YapiPage() {
       {sum.data && (
         <div className="grid grid--kpi rise">
           <Kpi label="Blok" icon={<Layers aria-hidden="true" />} value={sum.data.block_count} note={`${sum.data.common_area_count} ortak alan`} />
-          <Kpi label="Bölüm" icon={<Building2 aria-hidden="true" />} value={sum.data.active_unit_count} note={sum.data.unit_count !== sum.data.active_unit_count ? `${sum.data.unit_count - sum.data.active_unit_count} pasif` : "tümü etkin"} />
+          <Kpi label="Bağımsız bölüm" icon={<Building2 aria-hidden="true" />} value={sum.data.active_unit_count} note={sum.data.unit_count !== sum.data.active_unit_count ? `${sum.data.unit_count - sum.data.active_unit_count} pasif` : "tümü etkin"} />
           <Kpi label="Arsa payı" icon={<Percent aria-hidden="true" />} value={sum.data.land_share_denominator ? `${sum.data.land_share_sum} / ${sum.data.land_share_denominator}` : "—"} tone={sum.data.land_share_mismatch ? "warn" : undefined} note={sum.data.land_share_mismatch ? "Toplam paydaya eşit değil" : sum.data.units_without_land_share ? `${sum.data.units_without_land_share} bölümde yok` : "Tamam"} />
           <Kpi label="Maliksiz bölüm" icon={<UserX aria-hidden="true" />} value={sum.data.units_without_owner.length} tone={sum.data.units_without_owner.length ? "danger" : "ok"} note={sum.data.units_without_owner.length ? "gider yazılamaz" : "tamam"} />
           <Kpi label="Hissesi eksik bölüm" icon={<PieChart aria-hidden="true" />} value={sum.data.units_shares_incomplete.length} tone={sum.data.units_shares_incomplete.length ? "warn" : "ok"} note={sum.data.units_shares_incomplete.length ? "toplam %100 değil" : "tamam"} />
@@ -59,7 +59,7 @@ function Blocks({ manage }: { manage: boolean }) {
           {q.isPending ? <Loading /> : q.isError ? <div className="card__body"><ErrorState error={q.error} /></div> : q.data.items.length === 0 ? <Empty title="Blok yok" icon={<Layers aria-hidden="true" />}>Tek binalı sitede bile bir blok tanımlanır (ör. "A").</Empty> : (
             <div className="table-wrap"><table className="data">
               <caption className="visually-hidden">Bloklar</caption>
-              <thead><tr><th scope="col">Blok</th><th scope="col" className="right">Kat</th><th scope="col">Asansör</th><th scope="col" className="right">Bölüm</th><th scope="col" className="right">Sıra</th>{manage && <th scope="col"><span className="visually-hidden">İşlem</span></th>}</tr></thead>
+              <thead><tr><th scope="col">Blok</th><th scope="col" className="right">Kat</th><th scope="col">Asansör</th><th scope="col" className="right">Bağımsız bölüm</th><th scope="col" className="right">Sıra</th>{manage && <th scope="col"><span className="visually-hidden">İşlem</span></th>}</tr></thead>
               <tbody>{q.data.items.map((b) => (
                 <tr key={b.id}>
                   <td><div className="cell-chip"><IconChip><Layers /></IconChip><span className="cell-main">{b.name}</span></div></td>
@@ -75,7 +75,7 @@ function Blocks({ manage }: { manage: boolean }) {
         </div></div>
         {q.data && q.data.items.length > 0 && (
           <div className="card">
-            <div className="card__head"><span className="card__icon card__icon--accent"><Building2 aria-hidden="true" /></span><span className="card__title">Bölüm dağılımı</span><span className="card__meta ml-auto">bloklara göre</span></div>
+            <div className="card__head"><span className="card__icon card__icon--accent"><Building2 aria-hidden="true" /></span><span className="card__title">Bağımsız bölüm dağılımı</span><span className="card__meta ml-auto">bloklara göre</span></div>
             <div className="card__body">
               <Donut label="Bloklara göre bölüm sayısı" centerSub="bölüm" segments={q.data.items.map((b) => ({ label: b.name, value: b.unit_count }))} />
             </div>
@@ -121,7 +121,7 @@ function UnitTypes({ manage }: { manage: boolean }) {
       </div>
       {editing && <UnitTypeForm t={editing === "new" ? null : editing} onDone={() => setEditing(null)} />}
       <div className="card"><div className="card__body card__body--flush">
-        {q.isPending ? <Loading /> : q.isError ? <div className="card__body"><ErrorState error={q.error} /></div> : q.data.items.length === 0 ? <Empty title="Bölüm tipi yok" /> : (
+        {q.isPending ? <Loading /> : q.isError ? <div className="card__body"><ErrorState error={q.error} /></div> : q.data.items.length === 0 ? <Empty title="Bağımsız bölüm tipi yok" /> : (
           <div className="table-wrap"><table className="data">
             <caption className="visually-hidden">Bölüm tipleri</caption>
             <thead><tr><th scope="col">Tip</th><th scope="col" className="right">Katsayı</th><th scope="col" className="right">Sıra</th>{manage && <th scope="col"><span className="visually-hidden">İşlem</span></th>}</tr></thead>
@@ -141,7 +141,7 @@ function UnitTypeForm({ t, onDone }: { t: UnitType | null; onDone: () => void })
   const m = useSiteMutation<Record<string, unknown>, UnitType>(t ? "PATCH" : "POST", t ? `/unit-types/${t.id}` : "/unit-types", { onSuccess: onDone });
   return (
     <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); m.mutate({ name: f.name.trim(), weight: f.weight.replace(",", "."), sort_order: f.sort_order === "" ? undefined : Number(f.sort_order) }); }}>
-      <div className="card__head"><span className="card__title">{t ? `${t.name} — düzenle` : "Bölüm tipi ekle"}</span></div>
+      <div className="card__head"><span className="card__title">{t ? `${t.name} — düzenle` : "Bağımsız bölüm tipi ekle"}</span></div>
       <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
         <FormError error={m.error} />
         <div className="grid grid--kpi">
