@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BarChart3, Building2, CalendarDays, Copy, Layers, ListOrdered, Pencil, Plus, TrendingUp, Users } from "lucide-react";
+import { AlertTriangle, BarChart3, Building2, CalendarDays, Check, Copy, Layers, ListOrdered, Minus, Pencil, Plus, TrendingUp, Users } from "lucide-react";
 import { api, get } from "../../api/client";
 import type { Page, Schemas, Written } from "../../api/types";
 import { BarChart, Donut } from "../../components/charts";
@@ -208,9 +208,45 @@ export function PlatformOverviewPage() {
             </div>
             <div className="card__foot"><Pager page={q.data.sites.page} pageSize={q.data.sites.page_size} total={q.data.sites.total} onPage={setPage} /></div>
           </div>
+          <PlanCompare />
         </>
       )}
     </div>
+  );
+}
+
+/** Plan karşılaştırma (A-PY-04): planlar arasındaki fark bölüm sınırı, depolama ve açık modüllerdir. */
+function PlanCompare() {
+  const plans = usePlans();
+  const items = plans.data?.items ?? [];
+  const modules = [...new Set(items.flatMap((p) => p.allowed_modules))].sort((a, b) => moduleName(a).localeCompare(moduleName(b), "tr"));
+  const yes = <><Check aria-hidden="true" className="text-ok" /><span className="visually-hidden">Var</span></>;
+  const no = <><Minus aria-hidden="true" className="subtle" /><span className="visually-hidden">Yok</span></>;
+  return (
+    <details className="card">
+      <summary className="card__head" style={{ cursor: "pointer" }}>
+        <span className="card__icon card__icon--accent"><Layers aria-hidden="true" /></span>
+        <span className="card__title">Planları karşılaştır</span>
+        {plans.data && <span className="card__meta ml-auto">{items.length} plan</span>}
+      </summary>
+      <div className="card__body card__body--flush">
+        {plans.isPending ? <Loading /> : plans.isError ? <div className="card__body"><ErrorState error={plans.error} onRetry={() => plans.refetch()} /></div> : items.length === 0 ? <Empty title="Tanımlı plan yok" icon={<Layers aria-hidden="true" />} /> : (
+          <div className="table-wrap">
+            <table className="data">
+              <caption className="visually-hidden">Planların sınır ve modül karşılaştırması</caption>
+              <thead>
+                <tr><th scope="col">Özellik</th>{items.map((p) => <th key={p.id} scope="col" className="center">{p.name}<div className="cell-sub">{p.scope === "organization" ? "Yönetim şirketi" : "Site"}</div></th>)}</tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Bağımsız bölüm sınırı</th>{items.map((p) => <td key={p.id} className="center num">{p.max_units != null ? formatInt(p.max_units) : "Sınırsız"}</td>)}</tr>
+                <tr><th scope="row">Depolama</th>{items.map((p) => <td key={p.id} className="center num">{p.max_storage_mb != null ? `${formatInt(p.max_storage_mb)} MB` : "Sınırsız"}</td>)}</tr>
+                {modules.map((m) => <tr key={m}><th scope="row" className="small">{moduleName(m)}</th>{items.map((p) => <td key={p.id} className="center">{p.allowed_modules.includes(m) ? yes : no}</td>)}</tr>)}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </details>
   );
 }
 
