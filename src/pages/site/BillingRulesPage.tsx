@@ -12,7 +12,7 @@ import {
   COMPONENT_KINDS, RULE_FREQUENCIES, RULE_KINDS, componentsTotal, formToVersionBody, needsCoefficients, nextPeriod, versionToForm,
   type BillingVersion, type BillingVersionBody, type VersionForm,
 } from "../../lib/billing";
-import { formatDateTime, formatMoney, formatMoneyShort, formatPercent, todayIso } from "../../lib/format";
+import { formatDateTime, formatMoney, formatMoneyShort, formatPercent, todayIso, withSuffix } from "../../lib/format";
 import { allocationKind, areaBasis, chargeSource, frequency, payerRule, scopeKind, unitUsage, versionStatus, versionTone, warningKind } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
 
@@ -470,7 +470,7 @@ export function TrialView({ t }: { t: Trial }) {
           small
           tone={gap == null ? undefined : new Decimal(gap).isNegative() ? "warn" : "ok"}
           value={target ? formatMoney(target) : "—"}
-          note={target ? `yıllık karşılık hedefin ${formatPercent(ratio)}'i (${new Decimal(gap!).isNegative() ? "eksik" : "fazla"} ${formatMoney(new Decimal(gap!).abs().toFixed(2))})` : "yürürlükte bütçe yok"}
+          note={target ? `yıllık karşılık hedefin ${withSuffix(formatPercent(ratio), "i")} (${new Decimal(gap!).isNegative() ? "eksik" : "fazla"} ${formatMoney(new Decimal(gap!).abs().toFixed(2))})` : "yürürlükte bütçe yok"}
         />
       </div>
       {t.warnings.length > 0 && (

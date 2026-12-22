@@ -8,7 +8,7 @@ import { LinkedDocuments } from "../../components/LinkedDocuments";
 import { PhotoInput } from "../../components/PhotoInput";
 import { UnitPicker, type PickedUnit } from "../../components/UnitPicker";
 import { Alert, Badge, ConfirmButton, Empty, ErrorState, Field, FormError, Kpi, Loading, Money, PageHead, SubmitButton, fieldError } from "../../components/ui";
-import { formatDate, formatDateTime, formatMoney, formatMoneyShort, parseMoneyInput, todayIso } from "../../lib/format";
+import { formatDate, formatDateTime, formatMoney, formatMoneyShort, parseMoneyInput, todayIso, withSuffix } from "../../lib/format";
 import { useUrlState } from "../../lib/hooks";
 import { WEEKDAYS, claimStatus, claimTone, depositStatus, depositTone, itemType, keyKind, meterKind, meterStatus, policyKind, readingStatus, readingTone, stockCountStatus, stockCountTone, taskFrequency, taskStatus, taskTone } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
@@ -499,7 +499,7 @@ export function MetersPage() {
   const anomalies = (q.data?.rows ?? []).filter((r) => r.reading?.status === "anomaly").length;
   return (
     <div className="stack">
-      <PageHead title="Sayaçlar ve okuma" eyebrow="Operasyon" subtitle={`Okumalar fotoğraf kanıtıyla; önceki endeksten küçük değer reddedilir, %${st.data?.meter_anomaly_percent ?? 50}'den fazla sapma onaya düşer.`} actions={<><button className="btn" type="button" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((v) => !v)}><Settings2 aria-hidden="true" /> Ayarlar</button><button className="btn btn--primary" type="button" onClick={() => setAdding((v) => !v)}><Plus aria-hidden="true" /> Sayaç ekle</button></>} />
+      <PageHead title="Sayaçlar ve okuma" eyebrow="Operasyon" subtitle={`Okumalar fotoğraf kanıtıyla; önceki endeksten küçük değer reddedilir, ${withSuffix(`%${st.data?.meter_anomaly_percent ?? 50}`, "den")} fazla sapma onaya düşer.`} actions={<><button className="btn" type="button" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((v) => !v)}><Settings2 aria-hidden="true" /> Ayarlar</button><button className="btn btn--primary" type="button" onClick={() => setAdding((v) => !v)}><Plus aria-hidden="true" /> Sayaç ekle</button></>} />
       {q.data && <div className="grid grid--kpi rise"><Kpi label="Sayaç" icon={<Gauge aria-hidden="true" />} value={q.data.rows.length} note="kayıtlı sayaç" /><Kpi label="Okunmamış" icon={<ClipboardList aria-hidden="true" />} value={q.data.missing} tone={q.data.missing ? "warn" : "ok"} note="bu dönem okuması girilmedi" /><Kpi label="Anormal" icon={<TriangleAlert aria-hidden="true" />} value={anomalies} tone={anomalies ? "warn" : undefined} note="eşiği aşan sapma, onay bekliyor" /></div>}
       {!q.data && !q.isError && <div className="grid grid--kpi">{[0, 1, 2].map((i) => <div key={i} className="skeleton skel__kpi" />)}</div>}
       {settingsOpen && st.data && <MeterSettings value={st.data} onDone={() => setSettingsOpen(false)} />}
