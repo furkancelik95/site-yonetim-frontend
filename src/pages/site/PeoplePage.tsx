@@ -22,7 +22,8 @@ export function PeoplePage() {
   const q = useDebounced(search, 300);
   useEffect(() => { if (q !== s.q) set({ q, page: "1" }); }, [q]);
   const list = useSiteGet<Page<Person>>("/people", { q: s.q || undefined, page: s.page, page_size: 50 });
-  const [editing, setEditing] = useState<Person | null>(null);
+  // null: kapalı, "new": yeni kişi (A-KS-01), Person: düzenleme
+  const [editing, setEditing] = useState<Person | "new" | null>(null);
   const manage = can(P.peopleManage);
   const viewAs = can(P.viewAsResident) && site.access_mode !== "view_as";
   const actions = manage || viewAs;
@@ -36,7 +37,7 @@ export function PeoplePage() {
   const ready = !!all.data && settled(manage, dups) && settled(can(P.unitsManage), sum) && settled(manage, regs);
   return (
     <div className="stack">
-      <PageHead title="Kişiler" subtitle="Malik, kiracı ve oturanlar. Telefon ve e-posta maskeli gösterilir; açmak denetim kaydına yazılır." />
+      <PageHead title="Kişiler" subtitle="Malik, kiracı ve oturanlar. Telefon ve e-posta maskeli gösterilir; açmak denetim kaydına yazılır." actions={manage ? <button className="btn btn--primary" type="button" aria-expanded={editing === "new"} onClick={() => setEditing((v) => (v === "new" ? null : "new"))}><UserPlus aria-hidden="true" /> Kişi ekle</button> : undefined} />
       {!all.isError && (
         <div className={`grid grid--kpi${ready ? " rise" : ""}`}>
           {ready && all.data ? (
@@ -52,7 +53,7 @@ export function PeoplePage() {
         </div>
       )}
       {manage && <Duplicates />}
-      {editing && <PersonForm p={editing} onDone={() => setEditing(null)} />}
+      {editing && <PersonForm key={editing === "new" ? "new" : editing.id} p={editing === "new" ? null : editing} onDone={() => setEditing(null)} />}
       <div className="card">
         <div className="card__head">
           <span className="card__icon card__icon--accent"><Users aria-hidden="true" /></span>
@@ -85,10 +86,10 @@ export function PeoplePage() {
   );
 }
 
-function PersonForm({ p, onDone }: { p: Person; onDone: () => void }) {
-  // İletişim maskeli gelir; alan boş bırakılırsa değişmez, yalnız yazılan yeni değer gönderilir.
-  const [f, setF] = useState({ first_name: p.first_name, last_name: p.last_name, phone: "", email: "" });
-  const m = useSiteMutation<Record<string, unknown>, Person>("PATCH", `/people/${p.id}`, { onSuccess: onDone });
+function PersonForm({ p, onDone }: { p: Person | null; onDone: () => void }) {
+  // Düzenlemede iletişim maskeli gelir; alan boş bırakılırsa değişmez, yalnız yazılan yeni değer gönderilir.
+  const [f, setF] = useState({ first_name: p?.first_name ?? "", last_name: p?.last_name ?? "", phone: "", email: "" });
+  const m = useSiteMutation<Record<string, unknown>, Person>(p ? "PATCH" : "POST", p ? `/people/${p.id}` : "/people", { onSuccess: onDone });
   function submit(e: FormEvent) {
     e.preventDefault();
     const body: Record<string, unknown> = { first_name: f.first_name.trim(), last_name: f.last_name.trim() };
@@ -98,18 +99,18 @@ function PersonForm({ p, onDone }: { p: Person; onDone: () => void }) {
   }
   return (
     <form className="card" onSubmit={submit} noValidate>
-      <div className="card__head"><span className="card__title">{p.full_name} — düzenle</span></div>
+      <div className="card__head"><span className="card__title">{p ? `${p.full_name} — düzenle` : "Yeni kişi"}</span></div>
       <div className="card__body stack" style={{ gap: "var(--s-4)" }}>
         <FormError error={m.error} />
         <div className="grid grid--kpi">
           <Field label="Ad" required error={fieldError(m.error, "first_name")}>{(x) => <input {...x} className="field__input" value={f.first_name} onChange={(e) => setF((v) => ({ ...v, first_name: e.target.value }))} />}</Field>
           <Field label="Soyad" required error={fieldError(m.error, "last_name")}>{(x) => <input {...x} className="field__input" value={f.last_name} onChange={(e) => setF((v) => ({ ...v, last_name: e.target.value }))} />}</Field>
-          <Field label="Telefon" hint={p.phone ? `Kayıtlı: ${p.phone} — değiştirmek için yazın` : undefined} error={fieldError(m.error, "phone")}>{(x) => <input {...x} className="field__input" type="tel" inputMode="tel" placeholder="+90 5XX XXX XX XX" value={f.phone} onChange={(e) => setF((v) => ({ ...v, phone: e.target.value }))} />}</Field>
-          <Field label="E-posta" hint={p.email ? `Kayıtlı: ${p.email} — değiştirmek için yazın` : undefined} error={fieldError(m.error, "email")}>{(x) => <input {...x} className="field__input" type="email" inputMode="email" value={f.email} onChange={(e) => setF((v) => ({ ...v, email: e.target.value }))} />}</Field>
+          <Field label="Telefon" hint={p?.phone ? `Kayıtlı: ${p.phone} — değiştirmek için yazın` : undefined} error={fieldError(m.error, "phone")}>{(x) => <input {...x} className="field__input" type="tel" inputMode="tel" placeholder="+90 5XX XXX XX XX" value={f.phone} onChange={(e) => setF((v) => ({ ...v, phone: e.target.value }))} />}</Field>
+          <Field label="E-posta" hint={p?.email ? `Kayıtlı: ${p.email} — değiştirmek için yazın` : undefined} error={fieldError(m.error, "email")}>{(x) => <input {...x} className="field__input" type="email" inputMode="email" value={f.email} onChange={(e) => setF((v) => ({ ...v, email: e.target.value }))} />}</Field>
         </div>
-        <CustomValuesCard entity="person" id={p.id} />
+        {p ? <CustomValuesCard entity="person" id={p.id} /> : <p className="small muted mb-0">Kişi bir bölüme bağlı olmadan oluşturulur. Malik, kiracı ya da oturan yapmak için bölüm kartında "Kişi ekle"den bu kişiyi seçin.</p>}
       </div>
-      <div className="card__foot row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending} disabled={!f.first_name.trim() || !f.last_name.trim()}>Kaydet</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
+      <div className="card__foot row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending} disabled={!f.first_name.trim() || !f.last_name.trim()}>{p ? "Kaydet" : "Kişiyi ekle"}</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
     </form>
   );
 }
