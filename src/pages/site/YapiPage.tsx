@@ -191,7 +191,7 @@ function CommonAreas({ manage }: { manage: boolean }) {
 
 function CommonAreaForm({ a, onDone }: { a: CommonArea | null; onDone: () => void }) {
   const blocks = useSiteGet<Page<Block>>("/blocks", { page_size: 200 });
-  const [f, setF] = useState<{ name: string; kind: string; block_id: string; is_reservable: boolean; is_active: boolean; note: string }>({ name: a?.name ?? "", kind: a?.kind ?? "hall", block_id: a?.block_id ?? "", is_reservable: a?.is_reservable ?? false, is_active: a?.is_active ?? true, note: a?.note ?? "" });
+  const [f, setF] = useState<{ name: string; kind: string; block_id: string; is_reservable: boolean; is_active: boolean; note: string }>({ name: a?.name ?? "", kind: a?.kind ?? "", block_id: a?.block_id ?? "", is_reservable: a?.is_reservable ?? false, is_active: a?.is_active ?? true, note: a?.note ?? "" });
   const m = useSiteMutation<Record<string, unknown>, CommonArea>(a ? "PATCH" : "POST", a ? `/common-areas/${a.id}` : "/common-areas", { onSuccess: onDone });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   return (
@@ -201,14 +201,14 @@ function CommonAreaForm({ a, onDone }: { a: CommonArea | null; onDone: () => voi
         <FormError error={m.error} />
         <div className="grid grid--kpi">
           <Field label="Ad" required error={fieldError(m.error, "name")}>{(p) => <input {...p} className="field__input" maxLength={60} placeholder="ör. Kapalı havuz" value={f.name} onChange={set("name")} />}</Field>
-          <Field label="Tür" required error={fieldError(m.error, "kind")}>{(p) => <select {...p} className="field__input" value={f.kind} onChange={set("kind")}>{AREA_KINDS.map((k) => <option key={k} value={k}>{commonAreaKind(k)}</option>)}</select>}</Field>
+          <Field label="Tür" required error={fieldError(m.error, "kind")}>{(p) => <select {...p} className="field__input" value={f.kind} onChange={set("kind")}>{!a && <option value="">Seçin…</option>}{AREA_KINDS.map((k) => <option key={k} value={k}>{commonAreaKind(k)}</option>)}</select>}</Field>
           <Field label="Blok" hint="Boş: tüm siteye ait" error={fieldError(m.error, "block_id")}>{(p) => <select {...p} className="field__input" value={f.block_id} onChange={set("block_id")}><option value="">Tüm site</option>{blocks.data?.items.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>}</Field>
           <Field label="Not">{(p) => <input {...p} className="field__input" maxLength={200} value={f.note} onChange={set("note")} />}</Field>
         </div>
         <label className="check"><input type="checkbox" checked={f.is_reservable} onChange={(e) => setF((x) => ({ ...x, is_reservable: e.target.checked }))} /><span>Rezerve edilebilir (rezervasyon modülü açılınca kullanılır)</span></label>
         {a && <label className="check"><input type="checkbox" checked={f.is_active} onChange={(e) => setF((x) => ({ ...x, is_active: e.target.checked }))} /><span>Etkin</span></label>}
       </div>
-      <div className="card__foot row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending} disabled={!f.name.trim()}>{a ? "Kaydet" : "Ekle"}</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
+      <div className="card__foot row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending} disabled={!f.name.trim() || !f.kind}>{a ? "Kaydet" : "Ekle"}</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
     </form>
   );
 }
