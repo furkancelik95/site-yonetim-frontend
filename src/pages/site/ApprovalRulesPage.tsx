@@ -244,10 +244,12 @@ export function RuleForm({ rule, initial, types, onDone, resubmitId, actionType 
                   </div>
                 )}
               </div>
-              {fieldError(act.error, `steps.${i}`) && <span className="field__error" role="alert">{fieldError(act.error, `steps.${i}`)}</span>}
+              {/* Backend adımları 1'den sayar (steps.1 = ilk adım); 0'dan bakınca hata yanlış adıma düşüyordu (A-FN-02) */}
+              {fieldError(act.error, `steps.${i + 1}`) && <span className="field__error" role="alert">{fieldError(act.error, `steps.${i + 1}`)}</span>}
             </div>
           ))}
           <div><button className="btn btn--sm" type="button" disabled={steps.length >= 5} onClick={() => setSteps((x) => [...x, { roles: ["Yönetim Kurulu Üyesi"], quorum: "majority", count: "" }])}><Plus aria-hidden="true" /> Adım ekle</button></div>
+          {fieldError(act.error, "steps") && <span className="field__error" role="alert">{fieldError(act.error, "steps")}</span>}
         </fieldset>
 
         <div className="grid grid--kpi">
