@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet, FileText } from "lucide-react";
 import { download } from "../api/client";
 import { useToast } from "./toast";
 
 type Query = Record<string, string | number | boolean | null | undefined>;
 
-/** Excel indirme. Yetki başlığı gerektiği için düz <a href> yerine istekle indirilir. */
-export function ExcelButton({ path, query, fileName, label = "Excel" }: { path: string; query?: Query; fileName: string; label?: string }) {
+/** Excel ya da PDF indirme. Yetki başlığı gerektiği için düz <a href> yerine istekle indirilir. */
+export function ExcelButton({ path, query, fileName, label = "Excel", pdf }: { path: string; query?: Query; fileName: string; label?: string; pdf?: boolean }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   return (
@@ -26,7 +26,7 @@ export function ExcelButton({ path, query, fileName, label = "Excel" }: { path: 
         }
       }}
     >
-      {busy ? <span className="spinner" aria-hidden="true" /> : <FileSpreadsheet aria-hidden="true" />} {label}
+      {busy ? <span className="spinner" aria-hidden="true" /> : pdf ? <FileText aria-hidden="true" /> : <FileSpreadsheet aria-hidden="true" />} {label}
     </button>
   );
 }

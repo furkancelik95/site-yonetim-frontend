@@ -75,8 +75,8 @@ export function SetupPage() {
             <span className="card__meta ml-auto">{stepsDone}/{STEPS.length} adım</span>
           </div>
           <div className="card__body">
-            <ol className="steps" aria-label={`Kurulum ilerlemesi: ${STEPS.length} adımın ${stepsDone} tanesi tamam`}>
-              {STEPS.map(([t], i) => <li key={t} className={`steps__item${stepState[i]!.ok ? " steps__item--ok" : ""}${i === nextIdx ? " steps__item--current" : ""}`} aria-current={i === nextIdx ? "step" : undefined}><span className="visually-hidden">{t}: {stepState[i]!.ok ? "tamam" : "eksik"}</span></li>)}
+            <ol className="stepbar" aria-label={`Kurulum ilerlemesi: ${STEPS.length} adımın ${stepsDone} tanesi tamam`}>
+              {STEPS.map(([t], i) => <li key={t} className={`stepbar__item${stepState[i]!.ok ? " stepbar__item--ok" : ""}${i === nextIdx ? " stepbar__item--current" : ""}`} aria-current={i === nextIdx ? "step" : undefined}><span className="visually-hidden">{t}: {stepState[i]!.ok ? "tamam" : "eksik"}</span></li>)}
             </ol>
             <ol className="setup-steps">{STEPS.map(([t, d, link, subs], i) => (
               <li key={t} aria-current={i === nextIdx ? "step" : undefined}>

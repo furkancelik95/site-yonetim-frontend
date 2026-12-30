@@ -106,6 +106,10 @@ export function Alert({ tone, title, children }: { tone: Tone; title?: string; c
 export function FormError({ error }: { error: unknown }) {
   if (!error) return null;
   // Salt okunur erişimde (sakin olarak görüntüleme, destek oturumu) backend yazmayı 403 `read_only` ile reddeder
+  // Onay kuralı var ama onaylayacak kimse yok: işlem hiç açılmadı (409)
+  if (error instanceof ApiError && error.code === "no_eligible_approver") {
+    return <Alert tone="danger" title="İşlem onaya gönderilemedi: onaylayacak kimse yok">{error.message}</Alert>;
+  }
   if (error instanceof ApiError && error.code === "read_only") {
     return (
       <Alert tone="warn" title="Salt okunur görünüm">

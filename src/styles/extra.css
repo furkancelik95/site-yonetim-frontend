@@ -310,13 +310,13 @@ a.kpi--link .kpi__label::after { content: "›"; margin-left: auto; color: var(-
 @media (prefers-reduced-motion: reduce) { .dialog.sheet[open] { animation: none; } }
 
 /* --- Kurulum adım çubuğu (C-17) -------------------------------------------------------- */
-.steps { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s-1); }
-.steps__item { height: 6px; border-radius: var(--full); background: var(--bg-inset); transition: background-color 200ms ease-out; }
-.steps__item--ok { background: var(--ok-solid); }
-.steps__item--current { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.stepbar { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s-1); }
+.stepbar__item { height: 6px; border-radius: var(--full); background: var(--bg-inset); transition: background-color 200ms ease-out; }
+.stepbar__item--ok { background: var(--ok-solid); }
+.stepbar__item--current { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .setup-steps__no--ok svg { width: 18px; height: 18px; }
 .setup-steps li[aria-current="step"] { border-color: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .steps__item { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .stepbar__item { transition: none; } }
 .text-ok { color: var(--ok-solid); }
 .text-danger { color: var(--danger-solid); }
 
@@ -341,3 +341,6 @@ a.kpi--link .kpi__label::after { content: "›"; margin-left: auto; color: var(-
   .sheet-grid table.data tbody th.sheet-grid__no { white-space: normal; min-width: 0; padding: var(--s-1) var(--s-2); }
   .sheet-grid table.data tbody th.sheet-grid__no .badge { display: table; margin: 2px 0 0; padding-inline: 6px; font-size: .6875rem; }
 }
+.linkish { background: none; border: 0; padding: 0; min-height: 28px; font: inherit; color: var(--accent); cursor: pointer; text-align: left; }
+.linkish:hover { text-decoration: underline; }
+.linkish:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-md); }

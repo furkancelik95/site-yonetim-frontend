@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { CalendarClock, FileText, ReceiptText, Wallet } from "lucide-react";
+import { CalendarClock, FileText, Hourglass, ReceiptText, Wallet } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
-import type { AccountStatement, CashAccounts, Schemas } from "../../api/types";
+import type { AccountStatement, CashAccounts, Page, Schemas } from "../../api/types";
 import { Badge, ErrorState, Field, FormError, IconChip, Kpi, Loading, Money, PageHead, Pager, SubmitButton, fieldError } from "../../components/ui";
 import { formatDate, formatMoney, parseMoneyInput, todayIso } from "../../lib/format";
 import { useUrlState } from "../../lib/hooks";
-import { accountKind, allocationKind, ledgerSource, paymentMethod } from "../../lib/labels";
+import { accountKind, allocationKind, approvalStatus, approvalStatusTone, ledgerSource, paymentMethod } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
 import { AccountActions } from "./AccountActions";
+import { ExcelButton } from "../../components/ExcelButton";
 import { CollectionPanel } from "../../components/CollectionPanel";
 
 export function LedgerPage() {
@@ -32,7 +33,7 @@ export function LedgerPage() {
             {a.is_closed && <> · <Badge>Kapalı</Badge></>}
           </>
         }
-        actions={<Link className="btn" to={`/s/${site.slug}/daireler/${a.unit_id}`}>Bölüme git</Link>}
+        actions={<><Link className="btn" to={`/s/${site.slug}/daireler/${a.unit_id}`}>Bölüme git</Link>{can(P.paymentRecord) && <Link className="btn" to={`/s/${site.slug}/daireler/${a.unit_id}/tahsilat`}>Bölümden tahsilat</Link>}<ExcelButton pdf label="PDF ekstre" path={`/sites/${site.slug}/accounts/${a.id}/statement/export.pdf`} fileName={`ekstre-${a.reference_code}.pdf`} /></>}
       />
 
       <div className="grid grid--kpi rise">
@@ -43,7 +44,8 @@ export function LedgerPage() {
       </div>
 
       {can(P.paymentRecord) && !a.is_closed && <PaymentForm accountId={a.id} balance={a.balance} />}
-      {!a.is_closed && <AccountActions accountId={a.id} balance={a.balance} />}
+      {(q.data.pending_approval_count ?? 0) > 0 && <PendingApprovals accountId={a.id} />}
+      {!a.is_closed && <AccountActions accountId={a.id} balance={a.balance} refundable={q.data.refundable} pendingRefund={q.data.pending_refund} />}
       <CollectionPanel accountId={a.id} balance={a.balance} />
 
       {last_charge && last_charge.lines.length > 0 && (
@@ -124,6 +126,32 @@ export function LedgerPage() {
           {entries.items.some((e) => Number(e.advance_applied) > 0) && <p className="small muted mb-0">Fazla ödeme avans olarak kalır ve sonraki tahakkuktan kendiliğinden düşülür (D-6).</p>}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Bu hesaba bağlı, henüz karara bağlanmamış onay talepleri (A-FN-01): iade, ödeme planı, tek seferlik borç, ihtar, borç düzeltme. */
+function PendingApprovals({ accountId }: { accountId: string }) {
+  const { site } = useSite();
+  const [page, setPage] = useState(1);
+  const q = useSiteGet<Page<Schemas["RequestListItem"]>>(`/accounts/${accountId}/pending-approvals`, { page, page_size: 20 });
+  if (!q.data || q.data.total === 0) return null;
+  return (
+    <div className="card">
+      <div className="card__head"><span className="card__icon card__icon--warn"><Hourglass aria-hidden="true" /></span><span className="card__title">Onay bekleyen işlemler</span><span className="card__meta ml-auto">karar verilene kadar bakiyeye yansımaz</span></div>
+      <div className="card__body card__body--flush"><div className="table-wrap"><table className="data">
+        <caption className="visually-hidden">Bu hesabın onay bekleyen işlemleri</caption>
+        <thead><tr><th scope="col">Talep</th><th scope="col">İşlem</th><th scope="col" className="right">Tutar</th><th scope="col">Durum</th></tr></thead>
+        <tbody>{q.data.items.map((r) => (
+          <tr key={r.id}>
+            <td><Link className="cell-main" to={`/s/${site.slug}/onaylar/${r.id}`}>#{r.number} {r.title}</Link><div className="cell-sub">{r.requested_by} · {formatDate(r.created_at)}</div></td>
+            <td className="small">{r.action_label}</td>
+            <td className="right nowrap">{r.amount ? formatMoney(r.amount) : "—"}</td>
+            <td><Badge tone={approvalStatusTone(r.status)}>{approvalStatus(r.status)}</Badge><div className="cell-sub">{r.progress}</div></td>
+          </tr>
+        ))}</tbody>
+      </table></div></div>
+      {q.data.total > q.data.page_size && <div className="card__foot"><Pager page={q.data.page} pageSize={q.data.page_size} total={q.data.total} onPage={setPage} /></div>}
     </div>
   );
 }

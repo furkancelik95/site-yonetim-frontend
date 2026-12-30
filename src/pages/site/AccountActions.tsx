@@ -14,10 +14,14 @@ type Panel = "opening" | "refund" | null;
  * Cari hesap işlemleri (Apsiyon karşılaştırmasındaki eksikler):
  * borçsuzluk belgesi (01), devir bakiye (02), iade (03) — backend #24–#26.
  */
-export function AccountActions({ accountId, balance }: { accountId: string; balance: string }) {
+export function AccountActions({ accountId, balance, refundable, pendingRefund }: { accountId: string; balance: string; refundable?: string; pendingRefund?: string }) {
   const { site, can } = useSite();
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>(null);
+  // İade edilebilir tutar sunucudan gelir: onay bekleyen iade düşülmüş hâli (A-FN-04)
+  const credit = refundable ?? (Number(balance) < 0 ? balance.replace("-", "") : "0.00");
+  const noRefund = Number(credit) <= 0;
+  const waiting = Number(pendingRefund ?? 0) > 0;
   const bal = Number(balance); // yalnız hangi düğmenin görüneceğine karar vermek için; hesap yapılmaz
   const cert = useSiteMutation<Record<string, never>, Certificate>("POST", `/accounts/${accountId}/clearance-certificates`, {
     onSuccess: (c) => c && navigate(`/s/${site.slug}/belge/borcsuzluk/${c.id}`),
@@ -44,14 +48,15 @@ export function AccountActions({ accountId, balance }: { accountId: string; bala
           <FileCheck2 aria-hidden="true" /> Borçsuzluk belgesi
         </ConfirmButton>
         <button className="btn" type="button" aria-expanded={panel === "opening"} onClick={() => toggle("opening")}><History aria-hidden="true" /> Devir bakiye</button>
-        <button className="btn" type="button" aria-expanded={panel === "refund"} disabled={bal >= -0.005} title={bal >= -0.005 ? "İade için hesabın alacak bakiyesi olmalı" : undefined} onClick={() => toggle("refund")}>
+        <button className="btn" type="button" aria-expanded={panel === "refund"} disabled={noRefund} title={noRefund ? (waiting ? "Alacağın tamamı onay bekleyen iade talebinde" : "İade için hesabın alacak bakiyesi olmalı") : undefined} onClick={() => toggle("refund")}>
           <Undo2 aria-hidden="true" /> İade
         </button>
         {bal > 0.005 && <Link className="btn" to={`/s/${site.slug}/belge/ihtar/${accountId}`}><Mail aria-hidden="true" /> İhtar yazısı</Link>}
+        {waiting && <span className="small muted">{formatMoney(pendingRefund!)} iade onay bekliyor.</span>}
         {bal > 0.005 && <span className="small muted">Borç kapanınca borçsuzluk belgesi verilebilir.</span>}
       </div>
       {panel === "opening" && <OpeningForm accountId={accountId} onDone={() => setPanel(null)} />}
-      {panel === "refund" && <RefundForm accountId={accountId} credit={(-bal).toFixed(2)} onDone={() => setPanel(null)} />}
+      {panel === "refund" && <RefundForm accountId={accountId} credit={credit} onDone={() => setPanel(null)} />}
     </div>
   );
 }
@@ -106,7 +111,7 @@ function RefundForm({ accountId, credit, onDone }: { accountId: string; credit: 
   }
   return (
     <form className="card__body stack" style={{ gap: "var(--s-3)", borderTop: "1px solid var(--line)" }} onSubmit={submit} noValidate>
-      <p className="small muted mb-0">Hesabın alacak bakiyesi {formatMoney(credit)}. İade edilen tutar seçilen hesaptan çıkış olarak yazılır ({formatDate(todayIso())}).</p>
+      <p className="small muted mb-0">İade edilebilir tutar {formatMoney(credit)}. İade edilen tutar seçilen hesaptan çıkış olarak yazılır ({formatDate(todayIso())}).</p>
       <FormError error={m.error} />
       <div className="grid grid--kpi">
         <Field label="Tutar (₺)" required error={errs.amount ?? fieldError(m.error, "amount")}>{(p) => <input {...p} className="field__input num" inputMode="decimal" value={f.amount} onChange={(e) => setF((x) => ({ ...x, amount: e.target.value }))} />}</Field>

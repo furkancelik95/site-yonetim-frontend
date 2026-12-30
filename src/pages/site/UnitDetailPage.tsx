@@ -66,7 +66,7 @@ export function UnitDetailPage() {
         actions={<>
           <Link className="btn" to={`${base}/daireler`}>Daireler</Link>
           {shows(M.requests, P.requestsCreate) && <Link className="btn" to={`${base}/talepler`}>Talep aç</Link>}
-          {can(P.paymentRecord) && <Link className="btn" to={`${base}/tahsilat`}>Tahsilat kaydet</Link>}
+          {can(P.paymentRecord) && <Link className="btn" to="tahsilat">Tahsilat kaydet</Link>}
           {manage && <button className="btn" type="button" aria-expanded={panel === "edit"} onClick={() => toggle("edit")}><Pencil aria-hidden="true" /> Düzenle</button>}
           {manage && <button className="btn btn--primary" type="button" aria-expanded={panel === "transfer"} onClick={() => toggle("transfer")}><ArrowLeftRight aria-hidden="true" /> Satış / veraset</button>}
         </>}
@@ -162,7 +162,7 @@ function PartyTable({ parties, unitId, canManage, action = "end" }: { parties: P
           <td><MaskedContact personId={p.person.id} phone={p.person.phone} email={p.person.email} /></td>
           <td className="small nowrap">{formatDate(p.start_date)}</td>
           <td className="small nowrap">{formatDate(p.end_date)}</td>
-          {canManage && <td className="right">{action === "end" ? <EndPartyButton unitId={unitId} party={p} /> : <ReinstatePartyButton unitId={unitId} party={p} />}</td>}
+          {canManage && <td className="right">{action === "end" && !p.end_date ? <EndPartyButton unitId={unitId} party={p} /> : <ReinstatePartyButton unitId={unitId} party={p} />}</td>}
         </tr>
         );
       })}</tbody>

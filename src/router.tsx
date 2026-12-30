@@ -42,6 +42,7 @@ const siteScreens: [string, string][] = [
   ["daireler", "UnitsPage"],
   ["daireler/tablo", "UnitTablePage"],
   ["daireler/:unitId", "UnitDetailPage"],
+  ["daireler/:unitId/tahsilat", "UnitPaymentPage"],
   ["borclular", "DebtorsPage"],
   ["cari/:accountId", "LedgerPage"],
   ["tahsilat", "PaymentsPage"],
