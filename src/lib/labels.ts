@@ -28,8 +28,9 @@ export const allocationKind = label({
   composite: "Karma",
 });
 
-export const budgetStatus = label({ draft: "Taslak", notified: "Tebliğ edildi", finalized: "Kesinleşti", superseded: "Yerine yenisi geldi" });
-export const budgetTone = (s: string): Tone => ({ draft: "muted", notified: "info", finalized: "ok", superseded: "muted" })[s] as Tone ?? "muted";
+export const budgetStatus = label({ draft: "Taslak", notified: "Tebliğ edildi", finalized: "Kesinleşti", superseded: "Yerine yenisi geldi", rejected: "Reddedildi" });
+export const budgetRejectReason = label({ mistake: "Hata var", wrong_entry: "Yanlış giriş", resident_objection: "Sakin itirazı", other: "Diğer" });
+export const budgetTone = (s: string): Tone => ({ draft: "muted", notified: "info", finalized: "ok", superseded: "muted", rejected: "danger" })[s] as Tone ?? "muted";
 
 /** Tahakkuk koşusu (FIN-05): Taslak → Onay bekliyor → Onaylandı → Kesinleşti; düzeltme yalnız ters kayıtla. */
 export const runStatus = label({
@@ -141,6 +142,7 @@ export const audience = label({
 
 export const channel = label({ in_app: "Uygulama", web_push: "Tarayıcı bildirimi", email: "E-posta", sms: "SMS" });
 
+export const packageTone = (v: string): Tone => (v === "waiting" ? "warn" : v === "delivered" ? "ok" : "muted");
 export const packageStatus = label({ waiting: "Bekliyor", delivered: "Teslim edildi", returned: "İade edildi" });
 export const visitorKind = label({ guest: "Misafir", cargo: "Kargo", service: "Servis", contractor: "Yüklenici" });
 export const visitorStatus = label({ expected: "Bekleniyor", entered: "İçeride", exited: "Çıktı", denied: "Alınmadı" });
@@ -278,6 +280,7 @@ export const parcelMethod = label({ code: "4 haneli kod", qr: "QR", both: "Kod y
 export const inviteType = label({ once: "Tek kullanımlık", range: "Tarih aralıklı", recurring: "Süreli kalıcı" });
 export const inviteStatus = label({ active: "Geçerli", used: "Kullanıldı", cancelled: "İptal" });
 export const visitRequestStatus = label({ awaiting: "Onay bekliyor", allowed: "İçeri alındı", denied: "Reddedildi" });
+export const gateDirection = label({ in: "Giriş", out: "Çıkış" });
 export const plateResult = label({ registered: "Kayıtlı", guest: "Misafir", unknown: "Kayıtsız" });
 export const plateResultTone = (v: string): Tone => (v === "registered" ? "ok" : v === "guest" ? "info" : "danger");
 export const logKind = label({ note: "Not", event: "Olay", handover: "Vardiya devri" });
@@ -349,3 +352,6 @@ export const invoiceTone = (v: string): Tone => (v === "paid" ? "ok" : v === "ma
 // Sözleşme performansı (servis istekleri 68-70)
 export const kpiSource = label({ inspection: "Denetim listesi puanı", patrol: "Devriye tamamlama oranı", tasks: "Görev tamamlama oranı", sla: "Talep SLA uyumu", asset_inspection: "Teknik varlık muayenesi", manual: "Elle giriş" });
 export const escalationKind = label({ none: "Artış yok", tufe: "TÜFE", ufe: "ÜFE", avg: "TÜFE+ÜFE ortalaması", fixed: "Sabit oran" });
+
+/** Kurulum listesinde eksiği olan bölümün sorunu. */
+export const setupUnitIssue = label({ no_owner: "malik yok", shares_incomplete: "hisseler tam değil", land_share_missing: "arsa payı yok", land_share_denominator: "arsa payı paydası farklı" });

@@ -1,16 +1,19 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { CalendarDays, Flag, ListChecks, Pencil, PieChart, Plus, Receipt, ReceiptText, Trash2 } from "lucide-react";
+import { Ban, CalendarDays, Flag, GitBranch, ListChecks, Pencil, PieChart, Plus, Receipt, ReceiptText, Trash2 } from "lucide-react";
 import { Donut } from "../../components/charts";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Page, Schemas } from "../../api/types";
 import { Alert, Badge, ConfirmButton, Empty, ErrorState, Field, FormError, Kpi, Loading, Money, PageHead, SubmitButton, fieldError } from "../../components/ui";
 import { formatDate, formatMoney, formatMoneyShort, parseMoneyInput, todayIso } from "../../lib/format";
 import { useUrlState } from "../../lib/hooks";
-import { allocationKind, budgetStatus, budgetTone, frequency, payerRule, scopeKind } from "../../lib/labels";
+import { allocationKind, budgetRejectReason, budgetStatus, budgetTone, frequency, payerRule, scopeKind } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
 import { Link } from "react-router";
 import { AnnualBudget } from "./AnnualBudget";
 import { ScopePicker, type Scope, type ScopeKind } from "../../components/ScopePicker";
+
+const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const REJECT_REASONS = ["mistake", "wrong_entry", "resident_objection", "other"];
 
 type Plan = Schemas["BudgetPlanOut"];
 type PlanDetail = Schemas["BudgetPlanDetail"];
@@ -57,7 +60,7 @@ export function BudgetPage() {
           <>
             {list.length > 1 && (
               <select className="field__input fin-plan-sel" aria-label="İşletme projesi" value={selectedId} onChange={(e) => set({ plan: e.target.value })}>
-                {list.map((p) => <option key={p.id} value={p.id}>{p.name} — {budgetStatus(p.status)}{p.id === currentId ? " (geçerli)" : ""}</option>)}
+                {list.map((p) => <option key={p.id} value={p.id}>{p.name}{(p.version ?? 1) > 1 && ` (${p.version}. sürüm)`} — {budgetStatus(p.status)}{p.id === currentId ? " (geçerli)" : ""}</option>)}
               </select>
             )}
             {can(P.budgetManage) && <button className="btn" type="button" onClick={() => setCreating((v) => !v)} aria-expanded={creating}><Plus aria-hidden="true" /> Yeni proje</button>}
@@ -82,7 +85,9 @@ export function BudgetPage() {
       ) : (
         selectedId && (
           <PlanView
+            key={selectedId}
             id={selectedId}
+            onOpen={(id) => set({ plan: id })}
             canManage={can(P.budgetManage)}
             newPlan={creating && <NewPlanForm onDone={(id) => { setCreating(false); if (id) set({ plan: id }); }} />}
           />
@@ -94,10 +99,10 @@ export function BudgetPage() {
 
 function NewPlanForm({ onDone }: { onDone: (id?: string) => void }) {
   const year = new Date().getFullYear() + 1;
-  const [f, setF] = useState({ fiscal_year: String(year), name: `${year} İşletme Projesi` });
-  const m = useSiteMutation<{ fiscal_year: number; name: string }, PlanDetail>("POST", "/budget-plans", { onSuccess: (d) => onDone(d?.id) });
+  const [f, setF] = useState({ fiscal_year: String(year), name: `${year} İşletme Projesi`, start_month: "1" });
+  const m = useSiteMutation<{ fiscal_year: number; name: string; start_month: number }, PlanDetail>("POST", "/budget-plans", { onSuccess: (d) => onDone(d?.id) });
   return (
-    <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); m.mutate({ fiscal_year: Number(f.fiscal_year), name: f.name.trim() }); }}>
+    <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); m.mutate({ fiscal_year: Number(f.fiscal_year), name: f.name.trim(), start_month: Number(f.start_month) }); }}>
       <div className="card__head"><span className="card__title">Yeni işletme projesi (taslak)</span></div>
       <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
         <FormError error={m.error} />
@@ -108,6 +113,7 @@ function NewPlanForm({ onDone }: { onDone: (id?: string) => void }) {
           <Field label="Ad" required error={fieldError(m.error, "name")}>
             {(p) => <input {...p} className="field__input" value={f.name} onChange={(e) => setF((x) => ({ ...x, name: e.target.value }))} />}
           </Field>
+          <StartMonthField value={f.start_month} onChange={(v) => setF((x) => ({ ...x, start_month: v }))} error={fieldError(m.error, "start_month")} />
         </div>
       </div>
       <div className="card__foot row" style={{ gap: "var(--s-2)" }}>
@@ -118,13 +124,66 @@ function NewPlanForm({ onDone }: { onDone: (id?: string) => void }) {
   );
 }
 
-function PlanView({ id, canManage, newPlan }: { id: string; canManage: boolean; newPlan?: ReactNode }) {
+/** Başlangıç ayı (C-10): yıl ortasında başlayan projede yıllık tutar kalan aylara bölünür. */
+function StartMonthField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+  const left = 13 - Number(value);
+  return (
+    <Field label="Başlangıç ayı" error={error} hint={left === 12 ? "Yıllık tutar 12 aya bölünür." : `Yıllık tutar kalan ${left} aya bölünür; öncesinde tahakkuk yok.`}>
+      {(p) => <select {...p} className="field__input" value={value} onChange={(e) => onChange(e.target.value)}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>}
+    </Field>
+  );
+}
+
+/** Taslağın adı ve başlangıç ayı; revizyonda aynı alanlar yeni sürüm için sorulur (B-IP-03). */
+function PlanHeadForm({ plan, revise, onDone }: { plan: PlanDetail; revise?: boolean; onDone: (id?: string) => void }) {
+  const [f, setF] = useState({ name: plan.name, start_month: String(plan.start_month ?? 1) });
+  const m = useSiteMutation<{ name: string; start_month: number }, PlanDetail>(revise ? "POST" : "PATCH", revise ? `/budget-plans/${plan.id}/revise` : `/budget-plans/${plan.id}`, { onSuccess: (d) => onDone(d?.id) });
+  return (
+    <form className="card__body stack" style={{ gap: "var(--s-4)", borderBottom: "1px solid var(--line)", background: "var(--bg-inset)" }} noValidate onSubmit={(e) => { e.preventDefault(); m.mutate({ name: f.name.trim(), start_month: Number(f.start_month) }); }}>
+      <div className="strong">{revise ? "Yeni sürüm oluştur" : "Proje bilgileri"}</div>
+      {revise && <p className="small muted mb-0">Kalemler yeni bir taslağa kopyalanır; tebliğ ve itiraz süresi baştan işler.{plan.status === "finalized" && " Yeni sürüm kesinleşene kadar tahakkuk bu projeden kesilmeye devam eder; kesilmiş tahakkuklar değişmez."}</p>}
+      <FormError error={m.error} />
+      <div className="grid grid--2">
+        <Field label="Ad" required error={fieldError(m.error, "name")}>{(p) => <input {...p} className="field__input" value={f.name} onChange={(e) => setF((x) => ({ ...x, name: e.target.value }))} />}</Field>
+        <StartMonthField value={f.start_month} onChange={(v) => setF((x) => ({ ...x, start_month: v }))} error={fieldError(m.error, "start_month")} />
+      </div>
+      <div className="row" style={{ gap: "var(--s-2)" }}>
+        <SubmitButton busy={m.isPending} disabled={!f.name.trim()}>{revise ? "Yeni sürümü oluştur" : "Kaydet"}</SubmitButton>
+        <button className="btn btn--ghost" type="button" onClick={() => onDone()}>Vazgeç</button>
+      </div>
+    </form>
+  );
+}
+
+/** Projeyi reddet (B-IP-04): gerekçe ve açıklama zorunlu; reddedilen proje silinmez, revize edilir. */
+function RejectForm({ plan, onDone }: { plan: PlanDetail; onDone: () => void }) {
+  const [f, setF] = useState({ reason: "resident_objection", note: "" });
+  const m = useSiteMutation<{ reason: string; note: string }, PlanDetail>("POST", `/budget-plans/${plan.id}/reject`, { onSuccess: onDone });
+  return (
+    <form className="card__body stack" style={{ gap: "var(--s-4)", borderBottom: "1px solid var(--line)", background: "var(--bg-inset)" }} noValidate onSubmit={(e) => { e.preventDefault(); m.mutate({ reason: f.reason, note: f.note.trim() }); }}>
+      <div className="strong">Projeyi reddet</div>
+      <p className="small muted mb-0">Reddedilen proje kesinleştirilemez ve silinmez. Düzeltmek için revize edip yeni sürüm oluşturursunuz.</p>
+      <FormError error={m.error} />
+      <div className="grid grid--2">
+        <Field label="Gerekçe" required error={fieldError(m.error, "reason")}>{(p) => <select {...p} className="field__input" value={f.reason} onChange={(e) => setF((x) => ({ ...x, reason: e.target.value }))}>{REJECT_REASONS.map((r) => <option key={r} value={r}>{budgetRejectReason(r)}</option>)}</select>}</Field>
+        <Field label="Açıklama" required hint="En az 3 karakter" error={fieldError(m.error, "note")}>{(p) => <textarea {...p} className="field__input" rows={2} maxLength={500} value={f.note} onChange={(e) => setF((x) => ({ ...x, note: e.target.value }))} />}</Field>
+      </div>
+      <div className="row" style={{ gap: "var(--s-2)" }}>
+        <SubmitButton busy={m.isPending} disabled={f.note.trim().length < 3}>Reddet</SubmitButton>
+        <button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button>
+      </div>
+    </form>
+  );
+}
+
+function PlanView({ id, canManage, newPlan, onOpen }: { id: string; canManage: boolean; newPlan?: ReactNode; onOpen: (id: string) => void }) {
   const { site } = useSite();
   const q = useSiteGet<PlanDetail>(`/budget-plans/${id}`);
   const cats = useSiteGet<Category[]>("/expense-categories");
   const types = useSiteGet<ChargeType[]>("/charge-types");
   const rules = useSiteGet<Rule[]>("/allocation-rules");
   const [editing, setEditing] = useState<Item | "new" | null>(null);
+  const [form, setForm] = useState<"head" | "revise" | "reject" | null>(null);
   const [notifyOn, setNotifyOn] = useState(todayIso());
   const notify = useSiteMutation<{ notified_on: string }, PlanDetail>("POST", `/budget-plans/${id}/notify`);
   const finalize = useSiteMutation<Record<string, never>, PlanDetail>("POST", `/budget-plans/${id}/finalize`);
@@ -140,7 +199,7 @@ function PlanView({ id, canManage, newPlan }: { id: string; canManage: boolean; 
     <>
       <div className="grid grid--kpi rise">
         <Kpi label="Durum" icon={<Flag aria-hidden="true" />} value={<Badge tone={budgetTone(p.status)}>{budgetStatus(p.status)}</Badge>} small />
-        <Kpi label="Yıllık toplam" tone="accent" icon={<ReceiptText aria-hidden="true" />} value={formatMoneyShort(p.total_annual_amount)} note={formatMoney(p.total_annual_amount)} />
+        <Kpi label="Yıllık toplam" tone="accent" icon={<ReceiptText aria-hidden="true" />} value={formatMoneyShort(p.total_annual_amount)} note={(p.start_month ?? 1) > 1 ? `${formatMoney(p.total_annual_amount)} · ${MONTHS[(p.start_month ?? 1) - 1]} ayından başlar` : formatMoney(p.total_annual_amount)} />
         <Kpi label="Kalem" icon={<ListChecks aria-hidden="true" />} value={p.item_count} />
         <Kpi label="Tebliğ / itiraz süresi" icon={<CalendarDays aria-hidden="true" />} small value={formatDate(p.notified_on)} note={p.objection_deadline ? `itiraz son günü ${formatDate(p.objection_deadline)}` : "henüz tebliğ edilmedi"} />
       </div>
@@ -151,16 +210,34 @@ function PlanView({ id, canManage, newPlan }: { id: string; canManage: boolean; 
         </Alert>
       )}
 
+      {p.status === "rejected" && (
+        <Alert tone="danger" title={`Reddedildi: ${p.rejection_reason ? budgetRejectReason(p.rejection_reason) : ""}${p.rejected_on ? ` · ${formatDate(p.rejected_on)}` : ""}`}>
+          <div>{p.rejection_note}</div>{!p.next_plan_id && canManage && <div>Düzeltmek için revize edin; kalemler yeni sürüme taşınır.</div>}
+        </Alert>
+      )}
+      {(p.previous_plan_id || p.next_plan_id) && (
+        <div className="row small" style={{ gap: "var(--s-3)" }}>
+          <span className="muted">{p.version ?? 1}. sürüm</span>
+          {p.previous_plan_id && <button className="btn btn--sm" type="button" onClick={() => onOpen(p.previous_plan_id!)}>Önceki sürüm</button>}
+          {p.next_plan_id && <button className="btn btn--sm" type="button" onClick={() => onOpen(p.next_plan_id!)}>Yeni sürüm</button>}
+        </div>
+      )}
+
       {newPlan}
 
       <div className="card">
         <div className="card__head">
           <span className="card__icon card__icon--accent"><Receipt aria-hidden="true" /></span>
           <span className="card__title">{p.name}</span>
-          {editable && (
-            <button className="btn btn--sm ml-auto" type="button" onClick={() => setEditing("new")}><Plus aria-hidden="true" /> Kalem ekle</button>
-          )}
+          <span className="row ml-auto" style={{ gap: "var(--s-2)" }}>
+            {editable && <button className="btn btn--sm" type="button" onClick={() => { setEditing(null); setForm("head"); }}><Pencil aria-hidden="true" /> Bilgileri düzenle</button>}
+            {editable && <button className="btn btn--sm" type="button" onClick={() => { setForm(null); setEditing("new"); }}><Plus aria-hidden="true" /> Kalem ekle</button>}
+            {canManage && ["finalized", "rejected"].includes(p.status) && !p.next_plan_id && <button className="btn btn--sm" type="button" onClick={() => setForm("revise")}><GitBranch aria-hidden="true" /> Revize et</button>}
+          </span>
         </div>
+        {form === "head" && <PlanHeadForm plan={p} onDone={() => setForm(null)} />}
+        {form === "revise" && <PlanHeadForm plan={p} revise onDone={(id) => { setForm(null); if (id) onOpen(id); }} />}
+        {form === "reject" && <RejectForm plan={p} onDone={() => setForm(null)} />}
         {editing && (
           <ItemForm
             planId={p.id}
@@ -271,6 +348,7 @@ function PlanView({ id, canManage, newPlan }: { id: string; canManage: boolean; 
                 Kesinleştir
               </ConfirmButton>
             )}
+            {!p.finalize_request_id && <button className="btn btn--ghost ml-auto" type="button" onClick={() => { setEditing(null); setForm("reject"); }}><Ban aria-hidden="true" /> Reddet</button>}
           </div>
         )}
       </div>
