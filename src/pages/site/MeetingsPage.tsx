@@ -143,7 +143,7 @@ function NewMeeting({ onDone }: { onDone: () => void }) {
             <div key={i} className="row" style={{ gap: "var(--s-2)", flexWrap: "nowrap" }}>
               <span className="small muted nowrap" aria-hidden="true" style={{ width: "1.5rem" }}>{i + 1}.</span>
               <input aria-label={`${i + 1}. gündem maddesi`} className="field__input" style={{ flex: 1, minWidth: 0 }} value={a} onChange={(e) => setAgenda((x) => x.map((y, j) => (j === i ? e.target.value : y)))} />
-              <button className="btn btn--ghost btn--sm" type="button" aria-label={`${i + 1}. maddeyi kaldır`} disabled={agenda.length === 1} onClick={() => setAgenda((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
+              <button className="btn btn--ghost btn--sm" type="button" aria-label={`${i + 1}. maddeyi kaldır`} title={`${i + 1}. maddeyi kaldır`} disabled={agenda.length === 1} onClick={() => setAgenda((x) => x.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
             </div>
           ))}
           {fieldError(m.error, "agenda") && <span className="field__error" role="alert">{fieldError(m.error, "agenda")}</span>}

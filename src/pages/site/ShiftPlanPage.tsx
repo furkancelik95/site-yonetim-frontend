@@ -37,7 +37,7 @@ export function ShiftPlanPage() {
         <WeekKpis p={q.data} week={s.hafta} />
       )}
       <Segmented label="Vardiya" value={s.sekme} onChange={(k) => set({ sekme: k })} options={[{ value: "plan", label: "Haftalık plan" }, { value: "sablon", label: "Vardiya şablonları" }]} />
-      {q.isPending ? <Loading /> : q.isError ? <ErrorState error={q.error} /> : s.sekme === "sablon" ? <Templates list={q.data.templates} manage={manage} /> : <WeekPlan p={q.data} week={s.hafta} setWeek={(w) => set({ hafta: w })} manage={manage} />}
+      {q.isPending ? <Loading /> : q.isError ? <ErrorState error={q.error} /> : s.sekme === "sablon" ? <Templates list={q.data.templates} manage={manage} /> : <WeekPlan p={q.data} week={s.hafta} setWeek={(w) => set({ hafta: w })} manage={manage} toTemplates={() => set({ sekme: "sablon" })} />}
     </div>
   );
 }
@@ -76,7 +76,7 @@ function DayLoad({ p, week }: { p: Plan; week: string }) {
   );
 }
 
-function WeekPlan({ p, week, setWeek, manage }: { p: Plan; week: string; setWeek: (w: string) => void; manage: boolean }) {
+function WeekPlan({ p, week, setWeek, manage, toTemplates }: { p: Plan; week: string; setWeek: (w: string) => void; manage: boolean; toTemplates: () => void }) {
   const days = Array.from({ length: 7 }, (_, i) => plus(week, i));
   const tpl = new Map(p.templates.map((t) => [t.id, t]));
   const conflict = new Map(p.conflicts.map((c) => [c.assignment_id, c]));
@@ -86,13 +86,24 @@ function WeekPlan({ p, week, setWeek, manage }: { p: Plan; week: string; setWeek
   const del = useSiteMutation<{ id: string }, unknown>("DELETE", (v) => `/shift-plans/assignments/${v.id}`);
   const onLeave = (staff: string, date: string) => p.leaves.find((l) => l.staff_id === staff && l.from <= date && l.to >= date);
   const finalDays = new Set(p.final_days);
+  const activeTemplates = p.templates.filter((t) => t.is_active);
   return (
     <>
+      {/* Akış ekranda anlatılsın (A-PR-01): şablon → atama → yayın */}
+      {manage && (
+        <Alert tone={activeTemplates.length === 0 ? "warn" : "info"} title={activeTemplates.length === 0 ? "Önce vardiya şablonu ekleyin" : "Vardiya nasıl eklenir"}>
+          <ol className="mb-0" style={{ paddingLeft: "1.1rem" }}>
+            <li>{activeTemplates.length === 0 ? <><button type="button" className="btn btn--sm" onClick={toTemplates}>Vardiya şablonları</button> sekmesinde saatleri tanımlayın (ör. Sabah 08:00–16:00).</> : "Vardiya şablonları sekmesinde saatler tanımlı."}</li>
+            <li>Tabloda personelin satırında ilgili günün <strong>+</strong> düğmesine basıp şablonu seçin. Personelin giriş tarihinden önceki, ayrılış tarihinden sonraki ya da puantajı kesinleşmiş güne atama yapılamaz; izin ve dinlenme çakışmaları kırmızı gösterilir.</li>
+            <li>Hafta hazır olunca <strong>Yayınla</strong>: personelin "Vardiyam" ekranına düşer ve bildirim gider.</li>
+          </ol>
+        </Alert>
+      )}
       <div className="row row--between" style={{ gap: "var(--s-2)" }}>
         <div className="row" style={{ gap: "var(--s-2)", flexWrap: "nowrap" }}>
-          <button className="btn btn--sm btn--icon" type="button" aria-label="Önceki hafta" onClick={() => setWeek(plus(week, -7))}><ChevronLeft aria-hidden="true" /></button>
+          <button className="btn btn--sm btn--icon" type="button" aria-label="Önceki hafta" title="Önceki hafta" onClick={() => setWeek(plus(week, -7))}><ChevronLeft aria-hidden="true" /></button>
           <span className="strong nowrap">{short(week)} – {short(plus(week, 6))}</span>
-          <button className="btn btn--sm btn--icon" type="button" aria-label="Sonraki hafta" onClick={() => setWeek(plus(week, 7))}><ChevronRight aria-hidden="true" /></button>
+          <button className="btn btn--sm btn--icon" type="button" aria-label="Sonraki hafta" title="Sonraki hafta" onClick={() => setWeek(plus(week, 7))}><ChevronRight aria-hidden="true" /></button>
           {p.published ? <Badge tone="ok">Yayında</Badge> : <Badge>Taslak</Badge>}
         </div>
         {manage && (
@@ -125,13 +136,13 @@ function WeekPlan({ p, week, setWeek, manage }: { p: Plan; week: string; setWeek
                       return (
                         <span key={a.id} className={`shift-chip${c ? " shift-chip--conflict" : ""}`} title={c?.message}>
                           {t ? `${t.name} ${t.start}–${t.end}` : "?"}{c && <span className="visually-hidden"> — {c.message}</span>}
-                          {manage && !finalDays.has(d) && <button type="button" className="shift-chip__x" aria-label={`${st.full_name} ${short(d)} ${t?.name ?? ""} atamasını kaldır`} onClick={() => del.mutate({ id: a.id })}><X aria-hidden="true" /></button>}
+                          {manage && !finalDays.has(d) && <button type="button" className="shift-chip__x" aria-label={`${st.full_name} ${short(d)} ${t?.name ?? ""} atamasını kaldır`} title={`${st.full_name} ${short(d)} ${t?.name ?? ""} atamasını kaldır`} onClick={() => del.mutate({ id: a.id })}><X aria-hidden="true" /></button>}
                         </span>
                       );
                     })}
                     {manage && !finalDays.has(d) && (cell?.staff === st.id && cell.date === d ? (
                       <AssignForm staff={st.id} date={d} templates={p.templates.filter((t) => t.is_active)} onDone={() => setCell(null)} />
-                    ) : <button type="button" className="btn btn--ghost btn--sm shift-add" aria-label={`${st.full_name} ${short(d)} vardiya ekle`} onClick={() => setCell({ staff: st.id, date: d })}><Plus aria-hidden="true" /></button>)}
+                    ) : <button type="button" className="btn btn--ghost btn--sm shift-add" aria-label={`${st.full_name} ${short(d)} vardiya ekle`} title={`${st.full_name} ${short(d)} vardiya ekle`} onClick={() => setCell({ staff: st.id, date: d })}><Plus aria-hidden="true" /></button>)}
                   </td>
                 );
               })}
@@ -149,11 +160,12 @@ function AssignForm({ staff, date, templates, onDone }: { staff: string; date: s
   return (
     <span className="stack" style={{ gap: 4 }}>
       <select className="field__input" style={{ minHeight: 36, padding: "0 6px" }} aria-label="Vardiya seç" autoFocus defaultValue="" onChange={(e) => e.target.value && m.mutate({ staff_id: staff, date, template_id: e.target.value })}>
-        <option value="">Vardiya…</option>
+        <option value="">{templates.length ? "Vardiya…" : "Önce şablon ekleyin"}</option>
         {templates.map((t) => <option key={t.id} value={t.id}>{t.name} {t.start}–{t.end}</option>)}
       </select>
       <button type="button" className="btn btn--ghost btn--sm" onClick={onDone}>Vazgeç</button>
-      {m.error && <span className="field__error">{(m.error as Error).message}</span>}
+      {/* Backend asıl nedeni alan hatasında döner ("Personel bu tarihte çalışmıyor" gibi); genel mesaj yetmez (A-PR-01) */}
+      {m.error && <span className="field__error" role="alert">{fieldError(m.error, "staff_id") ?? fieldError(m.error, "template_id") ?? fieldError(m.error, "date") ?? (m.error as Error).message}</span>}
     </span>
   );
 }
@@ -174,7 +186,7 @@ function Templates({ list, manage }: { list: Template[]; manage: boolean }) {
             <td className="right num">{t.break_minutes} dk</td>
             <td className="small">{[t.position, t.location].filter(Boolean).join(" · ") || "—"}</td>
             <td>{t.is_active ? <Badge tone="ok">Etkin</Badge> : <Badge>Kapalı</Badge>}</td>
-            {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${t.name} düzenle`} onClick={() => setEditing(t)}><Pencil aria-hidden="true" /></button></td>}
+            {manage && <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${t.name} düzenle`} title={`${t.name} düzenle`} onClick={() => setEditing(t)}><Pencil aria-hidden="true" /></button></td>}
           </tr>
         ))}</tbody>
       </table></div></div></div>

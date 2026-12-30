@@ -25,7 +25,7 @@ export function QuickSearch() {
       .map((a) => ({
         label: a.textContent?.trim() ?? "",
         to: a.getAttribute("href") ?? "/",
-        group: a.closest(".sidebar__group")?.querySelector(".sidebar__label")?.textContent?.trim() ?? "Menü",
+        group: a.closest(".sidebar__group")?.querySelector<HTMLElement>(".sidebar__label")?.dataset.label?.trim() ?? "Menü",
         kind: "page" as const,
       }))
       .filter((x) => x.label && x.to.startsWith("/"));

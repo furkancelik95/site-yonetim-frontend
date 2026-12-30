@@ -70,7 +70,7 @@ function ConfirmForm({ id, autoClose }: { id: string; autoClose: string | null }
       </div>
       {solved && (
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="xs muted">Hizmeti puanlayın</legend>
-          <div className="row" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={`btn btn--sm${score >= n ? " btn--primary" : ""}`} aria-pressed={score === n} aria-label={`${n} puan`} onClick={() => setScore(n)}><Star aria-hidden="true" /></button>)}</div>
+          <div className="row" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={`btn btn--sm${score >= n ? " btn--primary" : ""}`} aria-pressed={score === n} aria-label={`${n} puan`} title={`${n} puan`} onClick={() => setScore(n)}><Star aria-hidden="true" /></button>)}</div>
           {fieldError(m.error, "score") && <span className="field__error">{fieldError(m.error, "score")}</span>}
         </fieldset>
       )}

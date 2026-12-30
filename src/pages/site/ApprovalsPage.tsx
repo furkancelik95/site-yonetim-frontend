@@ -10,6 +10,7 @@ import { useUrlState } from "../../lib/hooks";
 import { RuleForm } from "./ApprovalRulesPage";
 import { approvalStatus, approvalStatusTone, decisionLabel, decisionTone, delegationState, delegationStateTone } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
+import { useMe } from "../../auth/AuthContext";
 
 type ListItem = Schemas["RequestListItem"];
 type Request = Schemas["ApprovalRequestOut"];
@@ -314,6 +315,24 @@ function ResubmitRule({ r, onDone }: { r: Request; onDone: () => void }) {
   return <RuleForm rule={null} initial={proposed} types={types.data} actionType={proposed?.action_type} resubmitId={r.id} onDone={onDone} />;
 }
 
+/**
+ * Onayla/Reddet neden görünmüyor (A-FN-03): izin yetmez; onaycılar talep açıldığı anda adımın rolündeki
+ * kişilerden belirlenir ve talebi açan kendi talebini onaylayamaz. Ekran nedeni söylesin.
+ */
+function NoDecisionReason({ r }: { r: Request }) {
+  const me = useMe();
+  const step = r.steps.find((x) => x.status === "open");
+  if (r.requested_by_id === me.user_id) return <>Kendi açtığınız talebi onaylayamazsınız.</>;
+  if (!step) return null;
+  const roles = step.roles.join(", ");
+  if (step.eligible === 0 || step.approvers.length === 0) {
+    return <>Açık adımın rolünde ({roles}) talep açıldığında atanmış onaycı yoktu; talep kimsenin kutusuna düşmedi. Kuralı düzeltip talebi yeniden gönderin.</>;
+  }
+  const mine = step.approvers.find((a) => a.user_id === me.user_id);
+  if (mine) return mine.decision ? <>Bu adımda kararınızı verdiniz.</> : null;
+  return <>Açık adım: {roles}. Onaycılar talep açıldığı anda belirlendi: {step.approvers.map((a) => a.name).join(", ")}. Rol size sonradan verildiyse bu talebe karar veremezsiniz.</>;
+}
+
 function Actions({ r, onFixRule }: { r: Request; onFixRule: () => void }) {
   const base = `/approvals/${r.id}`;
   // Kural değişikliğinde yeniden gönderim düzeltilmiş kuralı ister; form ayrı açılır
@@ -328,7 +347,7 @@ function Actions({ r, onFixRule }: { r: Request; onFixRule: () => void }) {
   if (!r.can_decide && !r.can_withdraw && !r.can_resubmit) {
     return (
       <div className="card"><div className="card__body row" style={{ gap: "var(--s-2)" }}>
-        <CheckCircle2 aria-hidden="true" /><span className="small">{r.status === "pending" ? "Bu talepte sizden beklenen bir karar yok." : "Talep sonuçlandı."}</span>
+        <CheckCircle2 aria-hidden="true" /><span className="small">{r.status === "pending" ? <>Bu talepte sizden beklenen bir karar yok. <NoDecisionReason r={r} /></> : "Talep sonuçlandı."}</span>
       </div></div>
     );
   }

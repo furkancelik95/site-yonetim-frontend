@@ -129,7 +129,7 @@ function Points() {
                   <td><div className="cell-main">{p.name}</div><div className="cell-sub">{[p.area, p.location].filter(Boolean).join(" · ")}</div></td>
                   <td className="small">{tagType(p.tag)}</td><td className="mono">{p.code}</td>
                   <td>{p.is_active ? <Badge tone="ok">Etkin</Badge> : <Badge>Kapalı</Badge>}</td>
-                  <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${p.name} düzenle`} onClick={() => setEditing(p)}><Pencil aria-hidden="true" /></button></td>
+                  <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${p.name} düzenle`} title={`${p.name} düzenle`} onClick={() => setEditing(p)}><Pencil aria-hidden="true" /></button></td>
                 </tr>
               ))}</tbody>
             </table></div>
@@ -202,7 +202,7 @@ function Plans() {
                 <td className="small">{p.point_ids.map(name).join(" → ")}</td>
                 <td className="small mono">{p.start_times.join(", ")}</td>
                 <td className="right num">{p.allowed_minutes} dk</td>
-                <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${p.name} düzenle`} onClick={() => setEditing(p)}><Pencil aria-hidden="true" /></button></td>
+                <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${p.name} düzenle`} title={`${p.name} düzenle`} onClick={() => setEditing(p)}><Pencil aria-hidden="true" /></button></td>
               </tr>
             ))}</tbody>
           </table></div>
@@ -233,7 +233,7 @@ function PlanForm({ p, points, onDone }: { p: Plan | null; points: Point[]; onDo
           <legend className="field__label">Noktalar ve sıra</legend>
           {fieldError(m.error, "point_ids") && <span className="field__error" role="alert">{fieldError(m.error, "point_ids")}</span>}
           <ol className="stack" style={{ gap: "var(--s-1)", paddingLeft: "1.2rem", margin: 0 }}>
-            {f.point_ids.map((id, i) => <li key={id} className="row" style={{ gap: "var(--s-2)", flexWrap: "nowrap" }}><span style={{ flex: 1 }}>{byId.get(id)?.name ?? "?"}</span><button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label="Yukarı" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp aria-hidden="true" /></button><button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label="Aşağı" disabled={i === f.point_ids.length - 1} onClick={() => move(i, 1)}><ArrowDown aria-hidden="true" /></button><button type="button" className="btn btn--ghost btn--sm" onClick={() => setF((v) => ({ ...v, point_ids: v.point_ids.filter((x) => x !== id) }))}>Çıkar</button></li>)}
+            {f.point_ids.map((id, i) => <li key={id} className="row" style={{ gap: "var(--s-2)", flexWrap: "nowrap" }}><span style={{ flex: 1 }}>{byId.get(id)?.name ?? "?"}</span><button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label="Yukarı" title="Yukarı" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp aria-hidden="true" /></button><button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label="Aşağı" title="Aşağı" disabled={i === f.point_ids.length - 1} onClick={() => move(i, 1)}><ArrowDown aria-hidden="true" /></button><button type="button" className="btn btn--ghost btn--sm" onClick={() => setF((v) => ({ ...v, point_ids: v.point_ids.filter((x) => x !== id) }))}>Çıkar</button></li>)}
           </ol>
           {points.filter((x) => !f.point_ids.includes(x.id)).length > 0 && <div className="row" style={{ gap: "var(--s-1)", marginTop: "var(--s-2)" }}>{points.filter((x) => !f.point_ids.includes(x.id)).map((x) => <button key={x.id} type="button" className="btn btn--sm" onClick={() => setF((v) => ({ ...v, point_ids: [...v.point_ids, x.id] }))}><Plus aria-hidden="true" /> {x.name}</button>)}</div>}
         </fieldset>

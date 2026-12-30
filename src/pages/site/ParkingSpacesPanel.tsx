@@ -60,7 +60,7 @@ function SpaceRow({ s, manage, open, onToggle, onEdit }: { s: Space; manage: boo
         <td>{s.is_active ? <Badge tone="ok">Kullanımda</Badge> : <Badge>Kapalı</Badge>}</td>
         <td className="right nowrap">
           <button className="btn btn--ghost btn--sm" type="button" aria-expanded={open} onClick={onToggle}>Tahsisler</button>
-          {manage && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${s.code} düzenle`} onClick={onEdit}><Pencil aria-hidden="true" /></button>}
+          {manage && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${s.code} düzenle`} title={`${s.code} düzenle`} onClick={onEdit}><Pencil aria-hidden="true" /></button>}
         </td>
       </tr>
       {open && <tr><td colSpan={5}><Allocations space={s} manage={manage} /></td></tr>}

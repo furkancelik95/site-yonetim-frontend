@@ -65,7 +65,7 @@ export function CustomFieldsPage() {
                 <td className="small">{kvkkCategory(f.kvkk_category)}</td>
                 <td className="small">{f.view_roles.join(", ")}<div className="cell-sub">Düzenler: {f.edit_roles.join(", ") || "—"}</div></td>
                 <td className="small">{f.resident_can_edit ? <Badge tone="info">Düzenler</Badge> : f.resident_can_view ? <Badge>Görür</Badge> : "—"}</td>
-                {!s.arsiv && <td className="right nowrap"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${f.label} alanını düzenle`} onClick={() => setEditing(f)}><Pencil aria-hidden="true" /></button> <ArchiveButton f={f} /></td>}
+                {!s.arsiv && <td className="right nowrap"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${f.label} alanını düzenle`} title={`${f.label} alanını düzenle`} onClick={() => setEditing(f)}><Pencil aria-hidden="true" /></button> <ArchiveButton f={f} /></td>}
               </tr>
             ))}</tbody>
           </table></div>

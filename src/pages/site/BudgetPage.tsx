@@ -6,10 +6,11 @@ import type { Page, Schemas } from "../../api/types";
 import { Alert, Badge, ConfirmButton, Empty, ErrorState, Field, FormError, Kpi, Loading, Money, PageHead, SubmitButton, fieldError } from "../../components/ui";
 import { formatDate, formatMoney, formatMoneyShort, parseMoneyInput, todayIso } from "../../lib/format";
 import { useUrlState } from "../../lib/hooks";
-import { allocationKind, budgetStatus, budgetTone, frequency, payerRule } from "../../lib/labels";
+import { allocationKind, budgetStatus, budgetTone, frequency, payerRule, scopeKind } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
 import { Link } from "react-router";
 import { AnnualBudget } from "./AnnualBudget";
+import { ScopePicker, type Scope, type ScopeKind } from "../../components/ScopePicker";
 
 type Plan = Schemas["BudgetPlanOut"];
 type PlanDetail = Schemas["BudgetPlanDetail"];
@@ -198,19 +199,20 @@ function PlanView({ id, canManage, newPlan }: { id: string; canManage: boolean; 
                           <div className="cell-main">{i.name}</div>
                           <div className="cell-sub">{name(cats.data, i.expense_category_id)}</div>
                         </td>
-                        <td className="small">{rule ? rule.name : "—"}<div className="cell-sub">{rule ? allocationKind(rule.kind) : ""}</div></td>
+                        <td className="small">{rule ? rule.name : "—"}<div className="cell-sub">{rule ? allocationKind(rule.kind) : ""}{i.scope_kind && i.scope_kind !== "whole_site" ? ` · ${scopeKind(i.scope_kind)}` : ""}</div></td>
                         <td className="small">{type ? payerRule(type.payer_rule) : "—"}</td>
                         <td className="small">{frequency(i.frequency)}</td>
                         <td className="right"><Money value={i.period_amount} /></td>
                         <td className="right"><Money value={i.annual_amount} /></td>
                         {editable && (
                           <td className="right nowrap">
-                            <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i.name} kalemini düzenle`} onClick={() => setEditing(i)}><Pencil aria-hidden="true" /></button>
+                            <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i.name} kalemini düzenle`} title={`${i.name} kalemini düzenle`} onClick={() => setEditing(i)}><Pencil aria-hidden="true" /></button>
                             <ConfirmButton
                               className="btn btn--ghost btn--sm btn--icon"
                               danger
                               title={`"${i.name}" kalemini kaldır`}
                               confirmLabel="Kaldır"
+                              label={`${i.name} kalemini kaldır`}
                               body="Kalem taslak projeden çıkarılır."
                               onConfirm={() => del.mutateAsync(i.id)}
                             >
@@ -239,12 +241,14 @@ function PlanView({ id, canManage, newPlan }: { id: string; canManage: boolean; 
               <>
                 <div className="field">
                   <label className="field__label" htmlFor="notify-on">Tebliğ tarihi</label>
-                  <input id="notify-on" className="field__input" type="date" value={notifyOn} onChange={(e) => setNotifyOn(e.target.value)} />
+                  <input id="notify-on" className="field__input" type="date" max={todayIso()} value={notifyOn} onChange={(e) => setNotifyOn(e.target.value)} aria-describedby={notifyOn < todayIso() ? "notify-past" : undefined} />
+                  {/* Geriye dönük tebliğ itiraz süresini kısaltır ya da bitmiş gösterir (C-10) */}
+                  {notifyOn < todayIso() && <span className="field__hint" id="notify-past" style={{ color: "var(--warn-fg)" }}>Geçmiş tarih: itiraz süresi {formatDate(notifyOn)} tarihinden başlar; gerçek tebliğ günü bu değilse bugünü seçin.</span>}
                 </div>
                 <ConfirmButton
                   className="btn"
                   title="Tebliğ edildi olarak işaretle"
-                  body="Proje malikleri bildirildi kabul edilir; itiraz süresi bu tarihten başlar. Bundan sonra kalemler değiştirilemez."
+                  body={<>Proje malikleri {formatDate(notifyOn)} tarihinde bildirildi kabul edilir; itiraz süresi bu tarihten başlar. Bundan sonra kalemler değiştirilemez.{notifyOn < todayIso() && <> <strong>Tarih geçmişte</strong>: itiraz süresinin bir kısmı geçmiş sayılır.</>}</>}
                   disabled={p.items.length === 0}
                   onConfirm={() => notify.mutateAsync({ notified_on: notifyOn })}
                 >
@@ -305,6 +309,13 @@ function ItemForm({ planId, item, cats, types, rules, onDone }: { planId: string
     annual_amount: item ? formatMoney(item.annual_amount, false) : "",
     frequency: item?.frequency ?? "monthly",
   });
+  // Kalem yalnız bazı bloklara / tiplere dağıtılabilir (C-05, A-FN-05); backend kapsamı zaten destekliyor
+  const [scope, setScope] = useState<Scope>({
+    scope_kind: (item?.scope_kind as ScopeKind | undefined) ?? "whole_site",
+    scope_block_ids: item?.scope_block_ids ?? [],
+    scope_unit_type_ids: item?.scope_unit_type_ids ?? [],
+    scope_usage: item?.scope_usage ?? null,
+  });
   const [amountErr, setAmountErr] = useState<string>();
   const m = useSiteMutation<Record<string, unknown>, PlanDetail>(item ? "PUT" : "POST", item ? `/budget-plans/${planId}/items/${item.id}` : `/budget-plans/${planId}/items`, { onSuccess: onDone });
   const up = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -321,10 +332,7 @@ function ItemForm({ planId, item, cats, types, rules, onDone }: { planId: string
       allocation_rule_id: f.allocation_rule_id,
       annual_amount: amount,
       frequency: f.frequency,
-      scope_kind: item?.scope_kind ?? "whole_site",
-      scope_block_ids: item?.scope_block_ids ?? [],
-      scope_unit_type_ids: item?.scope_unit_type_ids ?? [],
-      scope_usage: item?.scope_usage ?? null,
+      ...scope,
       sort_order: item?.sort_order ?? 0,
     });
   }
@@ -357,6 +365,7 @@ function ItemForm({ planId, item, cats, types, rules, onDone }: { planId: string
           {(p) => <select {...p} className="field__input" value={f.allocation_rule_id} onChange={up("allocation_rule_id")}>{rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}
         </Field>
       </div>
+      <ScopePicker idPrefix={`bi-${item?.id ?? "new"}`} value={scope} onChange={setScope} error={fieldError(m.error, "scope_block_ids") ?? fieldError(m.error, "scope_unit_type_ids") ?? fieldError(m.error, "scope_usage") ?? fieldError(m.error, "scope_kind")} />
       <div className="row" style={{ gap: "var(--s-2)" }}>
         <SubmitButton busy={m.isPending} disabled={!f.name.trim() || !f.annual_amount}>{item ? "Kaydet" : "Ekle"}</SubmitButton>
         <button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button>

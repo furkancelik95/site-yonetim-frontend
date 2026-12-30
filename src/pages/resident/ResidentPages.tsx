@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import Decimal from "decimal.js";
-import { CalendarCheck, Car, Hammer, HelpCircle, KeyRound, ShieldCheck, Siren, UserRoundCheck, ChevronRight, Copy, FileText, Inbox, Megaphone, Receipt, Users, Wrench } from "lucide-react";
+import { CalendarCheck, Car, LayoutGrid, Hammer, HelpCircle, KeyRound, ShieldCheck, Siren, UserRoundCheck, ChevronRight, Copy, FileText, Inbox, Megaphone, Receipt, Users, Wrench } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { AccountStatement, Page, Schemas } from "../../api/types";
@@ -36,10 +36,40 @@ function StaffNotice({ error }: { error: unknown }) {
   return <ErrorState error={error} />;
 }
 
+/** Sakin ana sayfasında gizlenebilen bölümler (A-SK-06); bakiye kartı her zaman görünür. */
+const HOME_WIDGETS = [["accounts", "Hesaplarınız"], ["payment", "Ödeme bilgileri"], ["household", "Hanem"], ["announcements", "Duyurular"], ["requests", "Taleplerim"]] as const;
+type HomeWidget = (typeof HOME_WIDGETS)[number][0];
+
+/** Gizlenen bölümler bu cihazda saklanır (kişisel veri değil, yalnız görünüm tercihi). */
+function useHiddenWidgets(key: string) {
+  const [hidden, setHidden] = useState<HomeWidget[]>(() => {
+    try { return JSON.parse(localStorage.getItem(key) ?? "[]") as HomeWidget[]; } catch { return []; }
+  });
+  const toggle = (w: HomeWidget) => setHidden((x) => {
+    const n = x.includes(w) ? x.filter((y) => y !== w) : [...x, w];
+    try { localStorage.setItem(key, JSON.stringify(n)); } catch { /* depolama kapalıysa yalnız bu oturumda */ }
+    return n;
+  });
+  return { on: (w: HomeWidget) => !hidden.includes(w), hidden, toggle };
+}
+
+function HomeCustomizer({ hidden, toggle }: { hidden: HomeWidget[]; toggle: (w: HomeWidget) => void }) {
+  return (
+    <details className="card">
+      <summary className="card__head" style={{ cursor: "pointer" }}><LayoutGrid aria-hidden="true" /> <span className="card__title">Ana sayfayı düzenle</span>{hidden.length > 0 && <span className="card__meta ml-auto">{hidden.length} bölüm gizli</span>}</summary>
+      <div className="card__body stack" style={{ gap: "var(--s-2)" }}>
+        <p className="small muted mb-0">Görmek istediğiniz bölümleri seçin. Tercih bu cihazda saklanır; bakiye kartı her zaman görünür.</p>
+        {HOME_WIDGETS.map(([k, l]) => <label key={k} className="check"><input type="checkbox" checked={!hidden.includes(k)} onChange={() => toggle(k)} /><span>{l}</span></label>)}
+      </div>
+    </details>
+  );
+}
+
 export function ResidentHomePage() {
   useDocumentTitle("Ana sayfa");
   const { site, shows } = useSite();
   const toast = useToast();
+  const w = useHiddenWidgets(`sy:sakin-ana:${site.slug}`);
   const q = useSiteGet<Home>("/resident/home");
   const pk = useSiteGet<MyPackage[]>("/resident/packages", undefined, { enabled: q.isSuccess });
   if (q.isPending) return <Loading />;
@@ -83,7 +113,7 @@ export function ResidentHomePage() {
         </div>
       </div>
 
-      <div className="card">
+      {w.on("accounts") && <div className="card">
         <div className="card__body">
           <div className="section-title">Hesaplarınız</div>
           {h.accounts.map((a) => (
@@ -93,10 +123,10 @@ export function ResidentHomePage() {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Ödeme bilgileri (servis isteği 05): sitenin kendi hesabı — platform parayı tutmaz */}
-      <div className="card">
+      {w.on("payment") && <div className="card">
         <div className="card__body">
           <div className="section-title">Ödeme bilgileri</div>
           {h.payment_info ? (
@@ -130,10 +160,10 @@ export function ResidentHomePage() {
             <p className="small muted mb-0">Ödeme bilgisi için site yönetimiyle görüşün.</p>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* Hane üyeleri ve araçlar (YAP-04/05): sakin kendisi yönetir — daire ikonlu kutular */}
-      <div>
+      {w.on("household") && <div>
         <div className="section-title">Hanem</div>
         <nav className="quick" aria-label="Hanem">
           <Link className="quick__tile" to={`${base}/hane`}><span className="quick__icon" aria-hidden="true"><Users /></span><span className="quick__label">Hane üyeleri</span></Link>
@@ -147,7 +177,7 @@ export function ResidentHomePage() {
           <Link className="quick__tile" to={`${base}/kvkk`}><span className="quick__icon" aria-hidden="true"><ShieldCheck /></span><span className="quick__label">Kişisel verilerim</span></Link>
           <Link className="quick__tile" to={`${base}/sss`}><span className="quick__icon" aria-hidden="true"><HelpCircle /></span><span className="quick__label">Sıkça sorulanlar</span></Link>
         </nav>
-      </div>
+      </div>}
 
       {pk.data && pk.data.length > 0 && (
         <Alert tone="info" title={`${pk.data.length} kargonuz güvenlikte bekliyor`}>
@@ -158,7 +188,7 @@ export function ResidentHomePage() {
       )}
 
       {/* Modül kapalıysa servis null döner; bölüm gösterilmez */}
-      {h.announcements && (
+      {h.announcements && w.on("announcements") && (
         <div>
           <div className="r-section__head">
             <div className="section-title">Duyurular</div>
@@ -171,7 +201,7 @@ export function ResidentHomePage() {
         </div>
       )}
 
-      {h.open_requests && <div>
+      {h.open_requests && w.on("requests") && <div>
         <div className="section-title">Taleplerim</div>
         {h.open_requests.length > 0 ? (
           <Link className="attn__card attn__card--info" to={`${base}/taleplerim`}>
@@ -193,6 +223,7 @@ export function ResidentHomePage() {
         )}
         <Link className="btn btn--primary mt-4" style={{ width: "100%" }} to={`${base}/taleplerim`}><Wrench aria-hidden="true" /> Talep oluştur</Link>
       </div>}
+      <HomeCustomizer hidden={w.hidden} toggle={w.toggle} />
     </>
   );
 }

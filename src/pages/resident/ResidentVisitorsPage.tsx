@@ -47,7 +47,7 @@ export function ResidentVisitorsPage() {
               {pending.map((a) => <ApprovalCard key={a.id} a={a} />)}
             </>
           )}
-          {adding ? <InviteForm onDone={(i) => { setAdding(false); if (i) keep(i); }} /> : <button className="btn btn--primary" style={{ width: "100%" }} type="button" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Ziyaretçi davet et</button>}
+          {adding ? <InviteForm invites={q.data ?? []} onDone={(i) => { setAdding(false); if (i) keep(i); }} /> : <button className="btn btn--primary" style={{ width: "100%" }} type="button" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Ziyaretçi davet et</button>}
         </div>
         <div className="r-split__col">
           <div className="section-title">Ziyaretçi davetleri</div>
@@ -111,8 +111,25 @@ function InviteItem({ i, code, onCode }: { i: Invite; code: string | null; onCod
   );
 }
 
-function InviteForm({ onDone }: { onDone: (created?: Invite) => void }) {
+/** Önceki ziyaretçiler (A-SK-05): davetler + son 30 günün kapı kayıtları; ada göre tekil, en yeni önce. */
+function previousVisitors(invites: Invite[], visitors: MyVisitor[]) {
+  const seen = new Map<string, { name: string; plate: string }>();
+  const add = (name: string, plate: string | null | undefined) => {
+    const key = name.trim().toLocaleLowerCase("tr-TR");
+    if (key.length < 3) return;
+    const prev = seen.get(key);
+    if (!prev) seen.set(key, { name: name.trim(), plate: plate ?? "" });
+    else if (!prev.plate && plate) prev.plate = plate;
+  };
+  invites.forEach((i) => add(i.visitor_name, i.plate));
+  visitors.forEach((v) => add(v.full_name, v.plate));
+  return [...seen.values()].slice(0, 12);
+}
+
+function InviteForm({ invites, onDone }: { invites: Invite[]; onDone: (created?: Invite) => void }) {
   const home = useSiteGet<Schemas["HomeOut"]>("/resident/home");
+  const history = useSiteGet<MyVisitor[]>("/resident/visitors");
+  const prev = previousVisitors(invites, history.data ?? []);
   const [f, setF] = useState({ visitor_name: "", type: "once", date_from: todayIso(), date_to: todayIso(), weekdays: [0, 1, 2, 3, 4] as number[], time_from: "", time_to: "", plate: "", note: "", unit_id: "" });
   const m = useSiteMutation<Record<string, unknown>, Invite>("POST", "/resident/visitor-invites", { onSuccess: onDone });
   const units = home.data?.units ?? [];
@@ -123,6 +140,19 @@ function InviteForm({ onDone }: { onDone: (created?: Invite) => void }) {
       <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
         <FormError error={m.error} />
         {units.length > 1 && <Field label="Bölüm">{(p) => <select {...p} className="field__input" value={f.unit_id || units[0]!.unit_id} onChange={up("unit_id")}>{units.map((u) => <option key={u.unit_id} value={u.unit_id}>{u.unit_name}</option>)}</select>}</Field>}
+        {prev.length > 0 && (
+          <div>
+            <div className="field__label" id="prev-visitors">Önceki ziyaretçiler</div>
+            <div className="row" role="group" aria-labelledby="prev-visitors" style={{ gap: "var(--s-2)" }}>
+              {prev.map((v) => (
+                <button key={v.name} type="button" className={`btn btn--sm${f.visitor_name === v.name ? " btn--primary" : ""}`} aria-pressed={f.visitor_name === v.name}
+                  onClick={() => setF((x) => ({ ...x, visitor_name: v.name, plate: v.plate ? plateInput(v.plate) : x.plate }))}>
+                  {v.name}{v.plate && <span className={`mono${f.visitor_name === v.name ? "" : " muted"}`}> · {v.plate}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <Field label="Ziyaretçinin adı" required error={fieldError(m.error, "visitor_name")}>{(p) => <input {...p} className="field__input" autoComplete="off" maxLength={60} value={f.visitor_name} onChange={up("visitor_name")} />}</Field>
         <Field label="Davet tipi" required>{(p) => <select {...p} className="field__input" value={f.type} onChange={up("type")}>{["once", "range", "recurring"].map((k) => <option key={k} value={k}>{inviteType(k)}</option>)}</select>}</Field>
         <div className="grid grid--2">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { CheckCircle2, Circle, ClipboardCheck, ListChecks, ListOrdered, Rocket, Wallet } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, ClipboardCheck, ListChecks, ListOrdered, Rocket, Wallet } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Schemas } from "../../api/types";
 import { Alert, Badge, ConfirmButton, ErrorState, Kpi, Loading, PageHead } from "../../components/ui";
@@ -9,14 +9,16 @@ import { useSite } from "../../site/SiteContext";
 
 type Setup = Schemas["SetupOut"];
 
-const STEPS: [string, string, string | null][] = [
-  ["Tesis bilgileri", "Ad, tip, adres; platform yöneticisi açar", null],
-  ["Yapı", "Bloklar, bölüm tipleri, ortak alanlar", "yapi"],
-  ["Bölümler ve kişiler", "Excel'den aktar ya da elle gir", "iceri-aktar"],
-  ["Finans", "Banka hesabı, işletme projesi, otomatik tahakkuk", "kasa"],
-  ["Kullanıcılar ve onaylar", "Personel rolleri, onay kuralları", "kullanicilar"],
-  ["Modüller ve kayıt yöntemleri", "Açık modüller, davet / QR / site kodu", "moduller"],
-  ["KVKK ve iletişim", "Aydınlatma metni; SMS ve bildirim gönderimi K5 ile", "kayit-basvurulari"],
+/** [başlık, açıklama, bağlantı, alt bağlantılar, bu adımı tamamlayan kontrol maddeleri (backend setup.py anahtarları)] */
+const STEPS: [string, string, string | null, [string, string][] | undefined, string[]][] = [
+  ["Tesis bilgileri", "Ad, tip, adres; platform yöneticisi açar", null, undefined, []],
+  ["Yapı", "Bloklar, bölüm tipleri, ortak alanlar", "yapi", undefined, ["structure"]],
+  ["Bölümler ve kişiler", "Excel'den aktar ya da elle gir", "iceri-aktar", undefined, ["owners", "shares", "land_share"]],
+  // Otomatik tahakkuk anahtarı Tahakkuk sayfasının altında; her iş kendi ekranına bağlansın (C-17)
+  ["Finans", "Banka hesabı, işletme projesi, otomatik tahakkuk", null, [["Kasa ve banka", "kasa"], ["İşletme projesi", "isletme-projesi"], ["Otomatik tahakkuk", "tahakkuk"]], ["bank", "charge_rule", "opening"]],
+  ["Kullanıcılar ve onaylar", "Personel rolleri, onay kuralları", "kullanicilar", undefined, ["manager", "mfa", "approvals"]],
+  ["Modüller ve kayıt yöntemleri", "Açık modüller, davet / QR / site kodu", "moduller", undefined, ["registration"]],
+  ["KVKK ve iletişim", "Aydınlatma metni; SMS ve bildirim gönderimi K5 ile", "kayit-basvurulari", undefined, ["kvkk"]],
 ];
 
 /**
@@ -35,6 +37,17 @@ export function SetupPage() {
   const done = required.filter((c) => c.ok).length;
   const optDone = optional.filter((c) => c.ok).length;
   const pct = required.length ? Math.round((done / required.length) * 100) : 100;
+  // Adım durumu (C-17): adımın zorunlu maddeleri tamamsa adım tamam; ilk eksik adım "sıradaki"
+  const byKey = new Map(s.checklist.map((c) => [c.key, c]));
+  const stepState = STEPS.map(([, , , , keys]) => {
+    const items = keys.map((k) => byKey.get(k)).filter((c): c is NonNullable<typeof c> => !!c);
+    const missing = items.filter((c) => c.required && !c.ok).length;
+    return { missing, ok: missing === 0, optionalMissing: items.filter((c) => !c.required && !c.ok).length };
+  });
+  const stepsDone = stepState.filter((x) => x.ok).length;
+  const nextIdx = stepState.findIndex((x) => !x.ok);
+  const next = nextIdx >= 0 ? STEPS[nextIdx]! : null;
+  const nextLink = next ? (next[2] ?? next[3]?.[0]?.[1] ?? null) : null;
   return (
     <div className="stack">
       <PageHead
@@ -49,10 +62,33 @@ export function SetupPage() {
         <Kpi label="Zorunlu maddeler" icon={<ClipboardCheck aria-hidden="true" />} tone={s.ready ? "ok" : undefined} value={`${done}/${required.length}`} note={s.ready ? "tamam" : `%${pct} tamamlandı`} />
         <Kpi label="İsteğe bağlı" icon={<ListChecks aria-hidden="true" />} value={`${optDone}/${optional.length}`} note="canlıya geçişi engellemez" />
       </div>
+      {s.status !== "live" && next && (
+        <Alert tone="info" title={`Sıradaki adım: ${nextIdx + 1}. ${next[0]}`}>
+          {stepState[nextIdx]!.missing > 0 ? `${stepState[nextIdx]!.missing} zorunlu madde eksik. ` : ""}{next[1]}.{" "}
+          {nextLink && <Link className="btn btn--sm btn--primary" to={`${base}/${nextLink}`}>Adıma git <ArrowRight aria-hidden="true" /></Link>}
+        </Alert>
+      )}
       <div className="grid grid--2">
         <div className="card">
-          <div className="card__head"><span className="card__icon card__icon--accent"><ListOrdered aria-hidden="true" /></span><span className="card__title">Adımlar</span></div>
-          <div className="card__body"><ol className="setup-steps">{STEPS.map(([t, d, link], i) => <li key={t}><span className="setup-steps__no" aria-hidden="true">{i + 1}</span><div><div className="strong">{link ? <Link to={`${base}/${link}`}>{t}</Link> : t}</div><div className="small muted">{d}</div></div></li>)}</ol></div>
+          <div className="card__head">
+            <span className="card__icon card__icon--accent"><ListOrdered aria-hidden="true" /></span><span className="card__title">Adımlar</span>
+            <span className="card__meta ml-auto">{stepsDone}/{STEPS.length} adım</span>
+          </div>
+          <div className="card__body">
+            <ol className="steps" aria-label={`Kurulum ilerlemesi: ${STEPS.length} adımın ${stepsDone} tanesi tamam`}>
+              {STEPS.map(([t], i) => <li key={t} className={`steps__item${stepState[i]!.ok ? " steps__item--ok" : ""}${i === nextIdx ? " steps__item--current" : ""}`} aria-current={i === nextIdx ? "step" : undefined}><span className="visually-hidden">{t}: {stepState[i]!.ok ? "tamam" : "eksik"}</span></li>)}
+            </ol>
+            <ol className="setup-steps">{STEPS.map(([t, d, link, subs], i) => (
+              <li key={t} aria-current={i === nextIdx ? "step" : undefined}>
+                <span className={`setup-steps__no${stepState[i]!.ok ? " setup-steps__no--ok" : ""}`} aria-hidden="true">{stepState[i]!.ok ? <CheckCircle2 /> : i + 1}</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="strong">{link ? <Link to={`${base}/${link}`}>{t}</Link> : t} {stepState[i]!.ok ? <Badge tone="ok">Tamam</Badge> : <Badge tone="warn">{stepState[i]!.missing} eksik</Badge>}</div>
+                  <div className="small muted">{d}</div>
+                  {subs && <div className="small row" style={{ gap: "var(--s-3)", flexWrap: "wrap" }}>{subs.map(([l, to]) => <Link key={to} to={`${base}/${to}`}>{l}</Link>)}</div>}
+                </div>
+              </li>
+            ))}</ol>
+          </div>
         </div>
         <div className="card">
           <div className="card__head"><span className="card__icon card__icon--ok"><Wallet aria-hidden="true" /></span><span className="card__title">Finans modu</span></div>

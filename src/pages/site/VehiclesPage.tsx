@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { CalendarClock, Car, CircleOff, Clock, Plus } from "lucide-react";
+import { CalendarClock, Car, CircleOff, Clock, Pencil, Plus } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Page, Schemas } from "../../api/types";
@@ -9,7 +9,7 @@ import { Alert, Avatar, Badge, ConfirmButton, Empty, ErrorState, Field, FormErro
 import { formatDate, todayIso } from "../../lib/format";
 import { useDebounced, useUrlState } from "../../lib/hooks";
 import { plateInput } from "../../lib/input";
-import { vehicleKind, vehicleStatus, vehicleStatusTone } from "../../lib/labels";
+import { partyRole, vehicleKind, vehicleStatus, vehicleStatusTone } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
 import { ParkingSpacesPanel } from "./ParkingSpacesPanel";
 
@@ -108,7 +108,10 @@ function VehicleKpis() {
 
 function VehicleRow({ v, showUnit, manage, slug }: { v: Vehicle; showUnit: boolean; manage: boolean; slug: string }) {
   const upd = useSiteMutation<{ status: string }, Vehicle>("PATCH", `/vehicles/${v.id}`);
+  const [editing, setEditing] = useState(false);
+  const cols = 4 + (showUnit ? 1 : 0) + (manage ? 1 : 0);
   return (
+    <>
     <tr style={v.status === "inactive" ? { opacity: 0.6 } : undefined}>
       <td><div className="cell-chip"><IconChip tone={v.status === "inactive" ? "muted" : v.status === "pending" ? "warn" : undefined}><Car /></IconChip><div><div className="cell-main mono">{v.plate_display}</div>{(v.brand_model || v.color) && <div className="cell-sub">{[v.brand_model, v.color].filter(Boolean).join(" · ")}</div>}</div></div></td>
       {showUnit && <td className="small"><Link to={`/s/${slug}/daireler/${v.unit_id}`}>{v.unit_name}</Link></td>}
@@ -117,6 +120,7 @@ function VehicleRow({ v, showUnit, manage, slug }: { v: Vehicle; showUnit: boole
       <td><Badge tone={vehicleStatusTone(v.status)}>{vehicleStatus(v.status)}</Badge></td>
       {manage && (
         <td className="right nowrap">
+          <button className="btn btn--ghost btn--sm btn--icon" type="button" title="Düzenle" aria-label={`${v.plate_display} düzenle`} aria-expanded={editing} onClick={() => setEditing((x) => !x)}><Pencil aria-hidden="true" /></button>{" "}
           {v.status === "pending" && <button className="btn btn--sm btn--primary" type="button" disabled={upd.isPending} onClick={() => upd.mutate({ status: "active" })}>Onayla</button>}{" "}
           {v.status !== "inactive" ? (
             <ConfirmButton className="btn btn--ghost btn--sm" title={`${v.plate_display} — pasif yap`} confirmLabel="Pasif yap" body="Plaka kapı ekranında görünmez; kayıt geçmişte kalır." onConfirm={() => upd.mutateAsync({ status: "inactive" })}>Pasif yap</ConfirmButton>
@@ -126,6 +130,46 @@ function VehicleRow({ v, showUnit, manage, slug }: { v: Vehicle; showUnit: boole
         </td>
       )}
     </tr>
+    {editing && <tr><td colSpan={cols} style={{ padding: 0 }}><VehicleEditForm v={v} onDone={() => setEditing(false)} /></td></tr>}
+    </>
+  );
+}
+
+/** Kayıtlı aracı düzenleme (A-AR-01). Plaka ve sahip API'de değiştirilemiyor; yanlış plakada araç pasif yapılıp yenisi eklenir. */
+function VehicleEditForm({ v, onDone }: { v: Vehicle; onDone: () => void }) {
+  const [f, setF] = useState({ brand_model: v.brand_model ?? "", color: v.color ?? "", valid_until: v.valid_until ?? "" });
+  const m = useSiteMutation<Record<string, unknown>, Vehicle>("PATCH", `/vehicles/${v.id}`, { onSuccess: onDone });
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    m.mutate({ brand_model: f.brand_model.trim() || null, color: f.color.trim() || null, ...(v.kind === "guest" ? { valid_until: f.valid_until || null } : {}) });
+  }
+  return (
+    <form className="stack subcard" style={{ gap: "var(--s-3)", margin: "var(--s-2) var(--s-3)" }} onSubmit={submit} noValidate>
+      <FormError error={m.error} />
+      <div className="grid grid--kpi">
+        <Field label="Marka / model" error={fieldError(m.error, "brand_model")}>{(p) => <input {...p} className="field__input" maxLength={60} value={f.brand_model} onChange={(e) => setF((x) => ({ ...x, brand_model: e.target.value }))} />}</Field>
+        <Field label="Renk" error={fieldError(m.error, "color")}>{(p) => <input {...p} className="field__input" maxLength={30} value={f.color} onChange={(e) => setF((x) => ({ ...x, color: e.target.value }))} />}</Field>
+        {v.kind === "guest" && <Field label="Geçerlilik" error={fieldError(m.error, "valid_until")}>{(p) => <input {...p} className="field__input" type="date" min={todayIso()} value={f.valid_until} onChange={(e) => setF((x) => ({ ...x, valid_until: e.target.value }))} />}</Field>}
+      </div>
+      <p className="small muted mb-0">Plaka değiştirilemez: yanlış girildiyse aracı pasif yapıp doğru plakayla yeniden ekleyin.</p>
+      <div className="row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending}>Kaydet</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
+    </form>
+  );
+}
+
+/** Aracın sahibi bölümün güncel kişilerinden seçilir; malik de seçilebilir (A-AR-02/03). Boş: sistem kiracı/oturan/malik sırasıyla atar. */
+function OwnerSelect({ unitId, value, onChange, error }: { unitId: string; value: string; onChange: (id: string) => void; error?: string }) {
+  const u = useSiteGet<Schemas["UnitDetail"]>(`/units/${unitId}`);
+  const people = (u.data?.parties ?? []).filter((p) => p.is_current);
+  return (
+    <Field label="Araç sahibi" hint="Boş bırakılırsa kiracı, oturan, malik sırasıyla atanır" error={error}>
+      {(p) => (
+        <select {...p} className="field__input" value={value} onChange={(e) => onChange(e.target.value)} disabled={u.isPending}>
+          <option value="">Otomatik</option>
+          {people.map((x) => <option key={x.id} value={x.person.id}>{x.person.full_name} ({partyRole(x.role)})</option>)}
+        </select>
+      )}
+    </Field>
   );
 }
 
@@ -133,11 +177,13 @@ export function VehicleForm({ unitId, onDone }: { unitId?: string; onDone: () =>
   const [unit, setUnit] = useState<PickedUnit | null>(null);
   const [f, setF] = useState({ plate: "", brand_model: "", color: "", kind: "permanent", valid_until: "" });
   const [force, setForce] = useState(false);
+  const [owner, setOwner] = useState("");
   const m = useSiteMutation<Record<string, unknown>, Vehicle>("POST", "/vehicles", { onSuccess: onDone });
+  const targetUnit = unitId ?? unit?.id;
   const elsewhere = m.error instanceof ApiError && m.error.code === "plate_active_elsewhere";
   function submit(e: FormEvent) {
     e.preventDefault();
-    m.mutate({ ...f, plate: f.plate.replace(/\s/g, ""), unit_id: unitId ?? unit?.id, valid_until: f.kind === "guest" ? f.valid_until : null, force });
+    m.mutate({ ...f, plate: f.plate.replace(/\s/g, ""), unit_id: unitId ?? unit?.id, valid_until: f.kind === "guest" ? f.valid_until : null, owner_person_id: owner || null, force });
   }
   return (
     <form className="card" onSubmit={submit} noValidate>
@@ -146,7 +192,8 @@ export function VehicleForm({ unitId, onDone }: { unitId?: string; onDone: () =>
         <FormError error={m.error} />
         {elsewhere && <label className="check"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /><span>Plaka başka bölümde kayıtlı; inceledim, yine de ekle</span></label>}
         <div className="grid grid--kpi">
-          {!unitId && <UnitPicker label="Bölüm" value={unit} onChange={setUnit} error={fieldError(m.error, "unit_id")} />}
+          {!unitId && <UnitPicker label="Bölüm" value={unit} onChange={(x) => { setUnit(x); setOwner(""); }} error={fieldError(m.error, "unit_id")} />}
+          {targetUnit && <OwnerSelect key={targetUnit} unitId={targetUnit} value={owner} onChange={setOwner} error={fieldError(m.error, "owner_person_id")} />}
           <Field label="Plaka" required hint="ör. 34 ABC 123" error={fieldError(m.error, "plate")}>{(p) => <input {...p} className="field__input mono" autoComplete="off" value={f.plate} onChange={(e) => setF((x) => ({ ...x, plate: plateInput(e.target.value) }))} />}</Field>
           <Field label="Marka / model">{(p) => <input {...p} className="field__input" maxLength={60} value={f.brand_model} onChange={(e) => setF((x) => ({ ...x, brand_model: e.target.value }))} />}</Field>
           <Field label="Renk">{(p) => <input {...p} className="field__input" maxLength={30} value={f.color} onChange={(e) => setF((x) => ({ ...x, color: e.target.value }))} />}</Field>

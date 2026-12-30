@@ -12,7 +12,7 @@ import {
   COMPONENT_KINDS, RULE_FREQUENCIES, RULE_KINDS, componentsTotal, formToVersionBody, needsCoefficients, nextPeriod, versionToForm,
   type BillingVersion, type BillingVersionBody, type VersionForm,
 } from "../../lib/billing";
-import { formatDateTime, formatMoney, formatMoneyShort, formatPercent, todayIso } from "../../lib/format";
+import { formatDateTime, formatMoney, formatMoneyShort, formatPercent, todayIso, withSuffix } from "../../lib/format";
 import { allocationKind, areaBasis, chargeSource, frequency, payerRule, scopeKind, unitUsage, versionStatus, versionTone, warningKind } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
 
@@ -334,7 +334,7 @@ function VersionFormBody({
                 <div className="field"><label className="field__label" htmlFor={`cmp-k-${i}`}>Tip</label><select id={`cmp-k-${i}`} className="field__input" value={c.kind} onChange={(e) => set("components", f.components.map((x, j) => (j === i ? { ...x, kind: e.target.value as typeof c.kind } : x)))}>{COMPONENT_KINDS.map((k) => <option key={k} value={k}>{allocationKind(k)}</option>)}</select></div>
                 <div className="field"><label className="field__label" htmlFor={`cmp-p-${i}`}>Yüzde</label><input id={`cmp-p-${i}`} className="field__input num" style={{ width: "6rem" }} inputMode="decimal" value={c.percent} onChange={(e) => set("components", f.components.map((x, j) => (j === i ? { ...x, percent: e.target.value } : x)))} /></div>
                 {c.kind === "by_area" && <div className="field"><label className="field__label" htmlFor={`cmp-a-${i}`}>Alan</label><select id={`cmp-a-${i}`} className="field__input" value={c.area_basis} onChange={(e) => set("components", f.components.map((x, j) => (j === i ? { ...x, area_basis: e.target.value as typeof c.area_basis } : x)))}><option value="gross">Brüt m²</option><option value="net">Net m²</option></select></div>}
-                <button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label={`${i + 1}. bileşeni kaldır`} disabled={f.components.length <= 2} onClick={() => set("components", f.components.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
+                <button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label={`${i + 1}. bileşeni kaldır`} title={`${i + 1}. bileşeni kaldır`} disabled={f.components.length <= 2} onClick={() => set("components", f.components.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
               </div>
             ))}
             <div><button type="button" className="btn btn--sm" onClick={() => set("components", [...f.components, { kind: "equal", percent: "", area_basis: "gross" }])}><Plus aria-hidden="true" /> Bileşen ekle</button></div>
@@ -370,7 +370,8 @@ function VersionFormBody({
         </div>
         {f.scope_kind === "blocks" && (
           <div className="row" style={{ gap: "var(--s-3)", flexWrap: "wrap", marginTop: "var(--s-2)" }}>
-            {(blocks.data?.items ?? []).map((b) => <label key={b.id} className="check"><input type="checkbox" checked={f.scope_block_ids.includes(b.id)} onChange={() => set("scope_block_ids", toggle(f.scope_block_ids, b.id))} /> {b.name}</label>)}
+            {(blocks.data?.items ?? []).map((b) => <label key={b.id} className="check"><input type="checkbox" checked={f.scope_block_ids.includes(b.id)} onChange={() => set("scope_block_ids", toggle(f.scope_block_ids, b.id))} /> {b.name}{b.has_elevator ? <span className="muted small"> · asansörlü</span> : null}</label>)}
+            {(blocks.data?.items ?? []).some((b) => b.has_elevator) && <button type="button" className="btn btn--sm" onClick={() => set("scope_block_ids", (blocks.data?.items ?? []).filter((b) => b.has_elevator).map((b) => b.id))}>Yalnız asansörlü bloklar</button>}
           </div>
         )}
         {f.scope_kind === "unit_types" && (
@@ -402,7 +403,7 @@ function VersionFormBody({
               )}
               <div className="field"><label className="field__label" htmlFor={`ex-p-${i}`}>İndirim %</label><input id={`ex-p-${i}`} className="field__input num" style={{ width: "6rem" }} inputMode="decimal" value={e.percent} onChange={(ev) => set("exemptions", f.exemptions.map((x, j) => (j === i ? { ...x, percent: ev.target.value } : x)))} /></div>
               <div className="field" style={{ flex: 1, minWidth: "12rem" }}><label className="field__label" htmlFor={`ex-r-${i}`}>Gerekçe</label><input id={`ex-r-${i}`} className="field__input" maxLength={100} value={e.reason} placeholder="ör. boş daire, personel dairesi" onChange={(ev) => set("exemptions", f.exemptions.map((x, j) => (j === i ? { ...x, reason: ev.target.value } : x)))} /></div>
-              <button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label={`${i + 1}. muafiyeti kaldır`} onClick={() => set("exemptions", f.exemptions.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
+              <button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label={`${i + 1}. muafiyeti kaldır`} title={`${i + 1}. muafiyeti kaldır`} onClick={() => set("exemptions", f.exemptions.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
             </div>
           ))}
           <div><button type="button" className="btn btn--sm" onClick={() => set("exemptions", [...f.exemptions, { unit_id: "", unit_name: null, percent: "100", reason: "" }])}><Plus aria-hidden="true" /> Muafiyet ekle</button></div>
@@ -470,7 +471,7 @@ export function TrialView({ t }: { t: Trial }) {
           small
           tone={gap == null ? undefined : new Decimal(gap).isNegative() ? "warn" : "ok"}
           value={target ? formatMoney(target) : "—"}
-          note={target ? `yıllık karşılık hedefin ${formatPercent(ratio)}'i (${new Decimal(gap!).isNegative() ? "eksik" : "fazla"} ${formatMoney(new Decimal(gap!).abs().toFixed(2))})` : "yürürlükte bütçe yok"}
+          note={target ? `yıllık karşılık hedefin ${withSuffix(formatPercent(ratio), "i")} (${new Decimal(gap!).isNegative() ? "eksik" : "fazla"} ${formatMoney(new Decimal(gap!).abs().toFixed(2))})` : "yürürlükte bütçe yok"}
         />
       </div>
       {t.warnings.length > 0 && (

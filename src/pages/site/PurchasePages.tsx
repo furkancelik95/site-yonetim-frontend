@@ -192,7 +192,7 @@ function NewRequest({ onDone }: { onDone: () => void }) {
               <Field label="Birim">{(p) => <input {...p} className="field__input" maxLength={12} value={it.unit} onChange={(e) => upItem(k, { unit: e.target.value })} />}</Field>
               <Field label="Tahmini birim fiyat (₺)" error={fieldError(m.error, `items.${k}.est_unit_price`)}>{(p) => <input {...p} className="field__input" inputMode="decimal" value={it.price} onChange={(e) => upItem(k, { price: e.target.value })} />}</Field>
               <Field label="Stok kartı" hint="Kabulde stoğa girer" error={fieldError(m.error, `items.${k}.stock_item_id`)}>{(p) => <select {...p} className="field__input" value={it.stock_item_id} onChange={(e) => upItem(k, { stock_item_id: e.target.value })}><option value="">— stoksuz —</option>{(stock.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}</Field>
-              {items.length > 1 && <div><button type="button" className="btn btn--ghost btn--sm" aria-label={`${k + 1}. kalemi kaldır`} onClick={() => setItems((x) => x.filter((_, i) => i !== k))}><Trash2 aria-hidden="true" /></button></div>}
+              {items.length > 1 && <div><button type="button" className="btn btn--ghost btn--sm" aria-label={`${k + 1}. kalemi kaldır`} title={`${k + 1}. kalemi kaldır`} onClick={() => setItems((x) => x.filter((_, i) => i !== k))}><Trash2 aria-hidden="true" /></button></div>}
             </div>
           ))}
           <div><button type="button" className="btn btn--sm" onClick={() => setItems((x) => [...x, { description: "", qty: "1", unit: "adet", price: "", stock_item_id: "" }])}><Plus aria-hidden="true" /> Kalem</button></div>
@@ -347,7 +347,7 @@ function QuoteInputs({ p }: { p: Pr }) {
           <Field label="Tedarikçi" error={fieldError(link.error, "vendor_id")}>{(pp) => <select {...pp} className="field__input" value={vendor} onChange={(e) => setVid(e.target.value)}>{avail.map((v) => <option key={v.id} value={v.id}>{v.name}{v.email ? ` (${v.email})` : ""}</option>)}</select>}</Field>
           <div><button className="btn" type="button" disabled={!vendor || link.isPending} onClick={() => link.mutate({ vendor_id: vendor })}><Link2 aria-hidden="true" /> Link oluştur</button></div>
           {url && <div className="stack" style={{ gap: "var(--s-1)" }}><label className="field__label" htmlFor={`ql-${p.id}`}>{link.data!.data.vendor_name} linki</label><div className="row" style={{ gap: "var(--s-2)" }}><input id={`ql-${p.id}`} className="field__input mono" readOnly value={url} onFocus={(e) => e.target.select()} /><button type="button" className="btn btn--sm" onClick={() => navigator.clipboard?.writeText(url)}><Copy aria-hidden="true" /> Kopyala</button></div><span className="xs muted">Son geçerlilik {formatDateTime(link.data!.data.expires_at)}</span></div>}
-          {p.links.length > 0 && <div className="stack" style={{ gap: 2 }}>{p.links.map((l) => <div key={l.id} className="small">{l.vendor_name} — {l.state === "used" ? <Badge tone="ok">Kullanıldı</Badge> : l.state === "expired" ? <Badge tone="muted">Süresi doldu / kapandı</Badge> : <Badge tone="info">Açık, {formatDate(l.expires_at)}'e kadar</Badge>}</div>)}</div>}
+          {p.links.length > 0 && <div className="stack" style={{ gap: 2 }}>{p.links.map((l) => <div key={l.id} className="small">{l.vendor_name} — {l.state === "used" ? <Badge tone="ok">Kullanıldı</Badge> : l.state === "expired" ? <Badge tone="muted">Süresi doldu / kapandı</Badge> : <Badge tone="info">Açık, {formatDate(l.expires_at)} tarihine kadar</Badge>}</div>)}</div>}
         </div>
       </div>
     </div>
@@ -492,7 +492,7 @@ function ReceiptForm({ o }: { o: Po }) {
         <Field label="Not" hint="Eksik/fazla, hasar, irsaliye no">{(pp) => <input {...pp} className="field__input" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
         <PhotoInput label="Fotoğraf / irsaliye" value={photo} onChange={setPhoto} />
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="field__label">Tedarikçi puanı (isteğe bağlı)</legend>
-          <div className="row" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={`btn btn--sm${rating >= n ? " btn--primary" : ""}`} aria-pressed={rating === n} aria-label={`${n} puan`} onClick={() => setRating(rating === n ? 0 : n)}><Star aria-hidden="true" /></button>)}</div>
+          <div className="row" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={`btn btn--sm${rating >= n ? " btn--primary" : ""}`} aria-pressed={rating === n} aria-label={`${n} puan`} title={`${n} puan`} onClick={() => setRating(rating === n ? 0 : n)}><Star aria-hidden="true" /></button>)}</div>
           {fieldError(m.error, "rating") && <span className="field__error" role="alert">{fieldError(m.error, "rating")}</span>}
         </fieldset>
         <p className="xs muted mb-0">Stoklu kalemler kabulle birlikte sistem adına stoğa girer; stok yetkiniz olması gerekmez.</p>
@@ -658,7 +658,7 @@ function SettingsInner({ s }: { s: Settings }) {
           <div key={k} className="row" style={{ gap: "var(--s-2)", alignItems: "center", flexWrap: "wrap" }}>
             <span className="small">Tutar</span><input className="field__input" style={{ width: "9rem" }} inputMode="decimal" aria-label={`${k + 1}. eşik tutarı`} value={t.max} onChange={(e) => setTh((x) => x.map((v, j) => (j === k ? { ...v, max: e.target.value } : v)))} /><span className="small">₺ altındaysa</span>
             <input className="field__input" style={{ width: "4.5rem" }} inputMode="numeric" aria-label={`${k + 1}. eşik teklif sayısı`} value={t.quotes} onChange={(e) => setTh((x) => x.map((v, j) => (j === k ? { ...v, quotes: e.target.value } : v)))} /><span className="small">teklif</span>
-            {th.length > 1 && <button type="button" className="btn btn--ghost btn--sm" aria-label={`${k + 1}. eşiği kaldır`} onClick={() => setTh((x) => x.filter((_, j) => j !== k))}><Trash2 aria-hidden="true" /></button>}
+            {th.length > 1 && <button type="button" className="btn btn--ghost btn--sm" aria-label={`${k + 1}. eşiği kaldır`} title={`${k + 1}. eşiği kaldır`} onClick={() => setTh((x) => x.filter((_, j) => j !== k))}><Trash2 aria-hidden="true" /></button>}
           </div>
         ))}
         {fieldError(m.error, "thresholds") && <span className="field__error" role="alert">{fieldError(m.error, "thresholds")}</span>}

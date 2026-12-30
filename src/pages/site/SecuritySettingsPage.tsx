@@ -40,7 +40,7 @@ export function SecuritySettingsPage() {
                   <td className="small">{gateKind(g.kind)}</td>
                   <td className="small">{g.block_ids.length ? g.block_ids.map((id) => blocks.data?.items.find((b) => b.id === id)?.name ?? "?").join(", ") : "Tümü"}</td>
                   <td>{g.is_active ? <Badge tone="ok">Etkin</Badge> : <Badge>Kapalı</Badge>}</td>
-                  <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${g.name} düzenle`} onClick={() => setEditing(g)}><Pencil aria-hidden="true" /></button></td>
+                  <td className="right"><button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${g.name} düzenle`} title={`${g.name} düzenle`} onClick={() => setEditing(g)}><Pencil aria-hidden="true" /></button></td>
                 </tr>
               ))}</tbody>
             </table></div>

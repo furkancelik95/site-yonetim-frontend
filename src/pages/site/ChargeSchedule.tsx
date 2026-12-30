@@ -4,7 +4,7 @@ import { CalendarClock } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Schemas } from "../../api/types";
 import { Alert, Field, FormError, SubmitButton, fieldError } from "../../components/ui";
-import { formatDate } from "../../lib/format";
+import { formatDate, withSuffix } from "../../lib/format";
 import { scheduleRunStatus, scheduleRunTone } from "../../lib/labels";
 import { useSite } from "../../site/SiteContext";
 
@@ -70,7 +70,7 @@ export function ChargeSchedule() {
         )}
         {q.data && (
           <p className="small muted mb-0">
-            Vade: ayın {q.data.due_day}'i (<Link to={`/s/${site.slug}/ayarlar/finans`}>Finans ayarları</Link>).
+            Vade: ayın {withSuffix(q.data.due_day, "i")} (<Link to={`/s/${site.slug}/ayarlar/finans`}>Finans ayarları</Link>).
           </p>
         )}
         {approval && (

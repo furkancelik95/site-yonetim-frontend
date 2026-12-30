@@ -162,7 +162,7 @@ export function BulkPaymentPage() {
                     </td>
                     <td className="right">
                       {r.state !== "saved" && (
-                        <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i + 1}. satırı sil`} disabled={running} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
+                        <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${i + 1}. satırı sil`} title={`${i + 1}. satırı sil`} disabled={running} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
                           <Trash2 aria-hidden="true" />
                         </button>
                       )}
