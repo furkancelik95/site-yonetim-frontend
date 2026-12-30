@@ -924,7 +924,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Müşteri ayrıntısı (siteler, plan, sözleşme) */
+        get: operations["customer_detail_api_v1_platform_customers__organization_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -946,7 +947,9 @@ export interface paths {
         /**
          * Site aç
          * @description Adres eki (`slug`) kurala göre düzeltilir (docs/04 §11); düzeltildiyse yanıtta
-         *     `slug_adjusted` ve mesajda kullanılan ek bildirilir.
+         *     `slug_adjusted` ve mesajda kullanılan ek bildirilir. C-16: isteğe bağlı `modules` (plan
+         *     dışı modül açılamaz) ve `manager` (site yöneticisi daveti) aynı işlemde. Yetki:
+         *     `customers.manage` platform izni (B-MF-02).
          */
         post: operations["create_site_endpoint_api_v1_platform_sites_post"];
         delete?: never;
@@ -993,6 +996,286 @@ export interface paths {
         patch: operations["change_site_plan_api_v1_platform_sites__site_id__plan_patch"];
         trace?: never;
     };
+    "/api/v1/platform/sites/{site_id}/deactivation-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pasife alma ön kontrolü (sayılar) */
+        get: operations["deactivation_check_api_v1_platform_sites__site_id__deactivation_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sites/{site_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Siteyi pasife al (veri silinmez) */
+        post: operations["deactivate_api_v1_platform_sites__site_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sites/{site_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Siteyi yeniden aktife al */
+        post: operations["activate_api_v1_platform_sites__site_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sites/{site_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kurulumdaki siteyi sil (yumuşak silme)
+         * @description Yalnız hiç canlıya alınmamış site (409 `site_live`); `confirm_slug` sitenin adres ekiyle
+         *     aynı olmalı (422 `slug_mismatch`). Site her listeden ve erişimden düşer; kayıtlar
+         *     (finansal dahil) silinmez, denetim kaydına yazılır. Ad ve adres eki yeniden kullanılabilir.
+         */
+        post: operations["delete_site_api_v1_platform_sites__site_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform ekibi rolleri ve izinleri
+         * @description Sabit, kısa katalog (sayfalanmaz).
+         */
+        get: operations["list_roles_api_v1_platform_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform ekibi (sayfalı, ada göre) */
+        get: operations["list_users_api_v1_platform_users_get"];
+        put?: never;
+        /**
+         * Platform kullanıcısı aç (davetle)
+         * @description Kayıtlı e-posta 409 `email_already_exists`; ad/e-posta hatası 422. Parola yanıtta
+         *     dönmez: kişi davet bağlantısından belirler (B-PY-01).
+         */
+        post: operations["create_user_api_v1_platform_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Platform kullanıcısının rolü / erişimi
+         * @description 409 `self_change` (kendi kaydı), `last_admin` (son etkin platform yöneticisi).
+         */
+        patch: operations["update_user_api_v1_platform_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/platform/users/{user_id}/resend-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Daveti yeniden gönder (eskisi geçersiz) */
+        post: operations["resend_invitation_api_v1_platform_users__user_id__resend_invitation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/users/{user_id}/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Destek personelini siteye ata
+         * @description Yalnız bilet yanıtlayan etkin ekip üyesi (422 `fields.user_id`); zaten atanmış 409
+         *     `already_assigned`. O sitenin yeni biletleri bu kişiye düşer (en eski atanan önce).
+         */
+        post: operations["assign_site_api_v1_platform_users__user_id__sites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/users/{user_id}/sites/{site_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Site atamasını kaldır
+         * @description Atama silinmez, kapanır (geçmiş kalır). Kişiye atanmış açık biletler kişide kalır;
+         *     gerekirse yeniden atanır.
+         */
+        delete: operations["unassign_site_api_v1_platform_users__user_id__sites__site_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sites/{site_id}/contract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Site sözleşme tarihleri
+         * @description İki tarih birlikte yazılır (boş = temizle). Bitiş başlangıçtan önce olamaz (422
+         *     `fields.contract_end_date`).
+         */
+        put: operations["set_contract_api_v1_platform_sites__site_id__contract_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/expiring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bitişe yaklaşan sözleşmeler
+         * @description Bitişi yakın olan önce. Sayım ve süzme veritabanında.
+         */
+        get: operations["expiring_contracts_api_v1_platform_contracts_expiring_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/customers/{organization_id}/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Müşteriyle görüşmeler
+         * @description Yeniden eskiye, sayfalı.
+         */
+        get: operations["list_meetings_api_v1_platform_customers__organization_id__meetings_get"];
+        put?: never;
+        /**
+         * Görüşme kaydet
+         * @description Görüşme tarihi bugünden sonra olamaz; sonraki görüşme görüşmeden sonra olmalı (422).
+         *     Kayıt düzenlenmez: düzeltme yeni görüşme kaydıdır.
+         */
+        post: operations["add_meeting_api_v1_platform_customers__organization_id__meetings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/meetings/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Görüşme takvimi (planlanan sonraki görüşmeler)
+         * @description Her müşterinin en son görüşmesinde planlanan tarih; yakın olan önce.
+         */
+        get: operations["meeting_calendar_api_v1_platform_meetings_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/support-tickets": {
         parameters: {
             query?: never;
@@ -1002,8 +1285,8 @@ export interface paths {
         };
         /**
          * Tüm tesislerin destek biletleri
-         * @description Öncelik (kritik önce), sonra en yeni. SLA aşımı yanıtta hesaplanır; `summary` tüm
-         *     tesislerin açık biletlerini veritabanında sayar (sayfa ve süzgeçten bağımsız).
+         * @description Öncelik (kritik önce), sonra en yeni. SLA aşımı yanıtta hesaplanır; `summary` görülebilen
+         *     bütün açık biletleri veritabanında sayar (sayfa ve süzgeçten bağımsız).
          */
         get: operations["platform_tickets_api_v1_platform_support_tickets_get"];
         put?: never;
@@ -1031,6 +1314,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/support-tickets/{ticket_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bileti destek personeline ata
+         * @description Kişi etkin ekip üyesi olmalı, bilet türüne bakmalı ve (bütün siteleri görmüyorsa) bu
+         *     siteye atanmış olmalı; değilse 422 `fields.user_id` (B-MF-03).
+         */
+        post: operations["assign_ticket_api_v1_platform_support_tickets__ticket_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/support-sessions": {
         parameters: {
             query?: never;
@@ -1038,10 +1342,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Destek oturumları (tüm tesisler) */
+        /**
+         * Destek oturumları (tüm tesisler)
+         * @description Bütün siteleri görmeyen destek personeli yalnız atandığı sitelerin ve kendi istediği
+         *     oturumları görür.
+         */
         get: operations["platform_sessions_api_v1_platform_support_sessions_get"];
         put?: never;
-        /** Destek oturumu talebi (tesis yöneticisinin onayına) */
+        /**
+         * Destek oturumu talebi (tesis yöneticisinin onayına)
+         * @description Bütün siteleri görmeyen destek personeli yalnız atandığı siteye oturum ister (403).
+         */
         post: operations["request_session_api_v1_platform_support_sessions_post"];
         delete?: never;
         options?: never;
@@ -1855,6 +2166,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sites/{slug}/resident/gate-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Geçişlerim: bölümümün giriş-çıkış kayıtları
+         * @description Bölümümün kayıtlı aracının ve misafirlerinin plaka geçişleri, yeni üstte (sayfalı).
+         *     Başka bölümün kimliği verilirse 404. Ziyaretçi geçmişi ayrıca `resident/visitors`.
+         */
+        get: operations["my_gate_logs_api_v1_sites__slug__resident_gate_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sites/{slug}/parking-violations": {
         parameters: {
             query?: never;
@@ -2281,7 +2613,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Kişi ayrıntısı: bölümleri, rolleri, araçları
+         * @description Kişiler ekranındaki hızlı bakış için (A-KS-05, A-GN-01). İletişim alanı diğer kişi
+         *     uçlarındaki kuralla: yalnız `people.contact` ile ve maskeli. Bölüm, araç ve hesap listeleri
+         *     `units.read` ister (İK gibi yalnız kişi okuyan roller için null).
+         */
+        get: operations["person_detail_api_v1_sites__slug__people__person_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2324,6 +2662,29 @@ export interface paths {
         put?: never;
         /** İlişkiyi sona erdir (silmez) */
         post: operations["end_party_api_v1_sites__slug__units__unit_id__parties__party_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/units/{unit_id}/parties/{party_id}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sona erdirilen ilişkiyi geri al (A-KS-02)
+         * @description Bitiş tarihi kaldırılır; cari hesap etkileri bitişin tersine, mevcut kurallarla çevrilir
+         *     (kiracı geri gelince malikin `-O` hesabı kapanır, malik geri gelince gerekiyorsa açılır).
+         *     Değişiklik gerekçesiyle denetim kaydına yazılır. Kapanmış döneme düşüyorsa 422
+         *     `period_locked`; aynı kişinin sonraki aynı rol kaydı ya da %100'ü aşan malik hissesi 409.
+         */
+        post: operations["reinstate_party_api_v1_sites__slug__units__unit_id__parties__party_id__reinstate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2399,7 +2760,8 @@ export interface paths {
          * Ölçü, arsa payı, tip (yürürlük tarihli)
          * @description Yalnız gönderilen alanlar değişir. Kapanmış döneme düşen tarih 422 `period_locked`;
          *     ileri tarih planlanır (`applied=false`) ve tarihi gelince uygulanır. Geçmiş tahakkuk
-         *     değişmez.
+         *     değişmez. Kurulumdaki sitede (C-09) ilk değer geçmiş tarihli girilebilir (yalnız kapanmış
+         *     dönem sınırı).
          */
         patch: operations["update_attributes_api_v1_sites__slug__units__unit_id__attributes_patch"];
         trace?: never;
@@ -2830,6 +3192,41 @@ export interface paths {
         get: operations["get_plan_api_v1_sites__slug__budget_plans__plan_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Taslağın adı / başlangıç ayı (yalnız taslakta) */
+        patch: operations["update_plan_api_v1_sites__slug__budget_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/budget-plans/{plan_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reddet (taslak ya da tebliğ edilmiş; gerekçe zorunlu) */
+        post: operations["reject_plan_api_v1_sites__slug__budget_plans__plan_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/budget-plans/{plan_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revize et: yeni sürüm (taslak) açılır, kalemler taşınır */
+        post: operations["revise_plan_api_v1_sites__slug__budget_plans__plan_id__revise_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3693,7 +4090,8 @@ export interface paths {
         put?: never;
         /**
          * Upload Units
-         * @description Dosyayı doğrular ve önizleme döner. **Hiçbir kayıt oluşturulmaz.**
+         * @description Dosyayı doğrular ve önizleme döner. **Hiçbir kayıt oluşturulmaz.** Seçim dosyayla
+         *     saklanır; onay önizlenen davranışı uygular.
          */
         post: operations["upload_units_api_v1_sites__slug__imports_units_post"];
         delete?: never;
@@ -3714,8 +4112,52 @@ export interface paths {
         /**
          * Confirm Units
          * @description Önizlenen aktarımı tek transaction ile yazar; aynı aktarım ikinci kez onaylanamaz.
+         *     "Var olanı güncelle" önizlemede seçildiyse kayıtlı bölümler de güncellenir.
          */
         post: operations["confirm_units_api_v1_sites__slug__imports_units__import_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/units/table/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tablo modu: satır satır doğrula (kaydetmez)
+         * @description Excel aktarımıyla aynı doğrulama ve plan: hücre hataları/uyarıları, satır başına
+         *     `create/update/unchanged/skip`, arsa payı toplamı ve payda uyarısı. **Hiçbir şey yazılmaz.**
+         */
+        post: operations["preview_table_api_v1_sites__slug__units_table_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/units/table": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tablo modu: toplu ekle / güncelle
+         * @description Önizlemeyle aynı kurallarla yeniden doğrular ve tek transaction ile yazar. Hatalı satırlar
+         *     yazılmaz (diğerleri yazılır — Excel aktarımı ilkesi); sonuç satır satır döner. Kayıt aktarım
+         *     geçmişine "Tablo modu" olarak düşer ve 7 gün içinde geri alınabilir.
+         */
+        post: operations["save_table_api_v1_sites__slug__units_table_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3882,6 +4324,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sites/{slug}/accounts/{account_id}/statement/export.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cari ekstre PDF (tüm hareketler, eskiden yeniye)
+         * @description JSON ekstreyle aynı veri ve aynı yetki: `finance.read` personeli ya da hesabın sahibi
+         *     sakin (başkası 403, başka site 404). Kişi adı yalnız JSON'da da görünüyorsa basılır.
+         *     5.000 hareketi aşan hesapta 422 `statement_too_long`. İndirme denetim kaydına yazılır.
+         */
+        get: operations["account_statement_pdf_api_v1_sites__slug__accounts__account_id__statement_export_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sites/{slug}/debtors": {
         parameters: {
             query?: never;
@@ -3911,6 +4375,49 @@ export interface paths {
         put?: never;
         /** Tahsilat kaydet */
         post: operations["record_payment_api_v1_sites__slug__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/units/{unit_id}/payment-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bölüm bazında tahsilat önizlemesi: hesaplar ve açık borçlar
+         * @description Hesaplar arası dağıtım sırası ürün kararı bekliyor (docs/12, C-21): önizleme dağıtım
+         *     önermez; tutarlar kayıtta hesap başına açıkça verilir.
+         */
+        get: operations["unit_payment_preview_api_v1_sites__slug__units__unit_id__payment_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/units/{unit_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bölüm bazında tek tahsilat (hesap başına tutar, tek işlem)
+         * @description Her hesap için ayrı tahsilat (FIFO mahsup, cari alacak, kasaya giriş) tek transaction'da;
+         *     biri kurala takılırsa hiçbiri yazılmaz. `Idempotency-Key` zorunlu: tekrar gönderimde ilk
+         *     yanıt döner. Hesap bu bölümün açık hesabı değilse 422 `fields.items.{n}.ledger_account_id`.
+         */
+        post: operations["record_unit_payment_api_v1_sites__slug__units__unit_id__payments_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4044,6 +4551,28 @@ export interface paths {
          *     (`refund`) tanımlıysa 202 `approval_pending`: iade onaylanınca yazılır.
          */
         post: operations["record_refund_api_v1_sites__slug__refunds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/accounts/{account_id}/pending-approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cari hesaba bağlı bekleyen onaylar (iade, ödeme planı, ücret, ihtarname, düzeltme)
+         * @description Sonuçlanmamış (bekleyen ya da revizyondaki) talepler, en yeni üstte. Onaydaki iade
+         *     bakiyeye henüz yansımadığından cari ekranında ayrıca gösterilir. Kararı onay ekranında
+         *     verilir (`/approvals/{id}`).
+         */
+        get: operations["account_pending_approvals_api_v1_sites__slug__accounts__account_id__pending_approvals_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5004,7 +5533,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Rezervasyonlarım ve bekleme listem */
+        /**
+         * Rezervasyonlarım ve bekleme listem
+         * @description Geçmiş sayfalı (A-SK-04): parametresiz çağrı eskisi gibi en yeni 30'u döner; `total`,
+         *     `page`, `page_size` ile sonraki sayfalar istenir.
+         */
         get: operations["my_reservations_api_v1_sites__slug__resident_reservations_get"];
         put?: never;
         /** Rezervasyon yap / bekleme listesine gir (onay kuralı varsa 202) */
@@ -5556,6 +6089,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sites/{slug}/cash-accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Hesap bilgisini düzenle (ad, banka, IBAN, not, açık/kapalı)
+         * @description Sitenin banka hesabının IBAN'ı sakin ödeme bilgisini ve kurulum kontrol listesindeki
+         *     IBAN maddesini besler (C-01, C-02, C-04). Hatalar: 422 `invalid_iban` · `invalid_name`
+         *     (`fields`), 409 `cash_account_exists` · `cash_account_has_balance`.
+         */
+        patch: operations["update_account_api_v1_sites__slug__cash_accounts__account_id__patch"];
+        trace?: never;
+    };
     "/api/v1/sites/{slug}/cash-accounts/{account_id}/statement": {
         parameters: {
             query?: never;
@@ -5695,6 +6250,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sites/{slug}/expenses/month-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ayın gider toplamı ve kategori kırılımı (boşsa bu ay)
+         * @description A-BG-02: "Bu ay giderleri" kartı — gerçekleşen gider (geri alınan ve düzeltmeler hariç),
+         *     ödenmemiş kısım ve kategori kırılımı; toplamlar veritabanında.
+         */
+        get: operations["month_summary_api_v1_sites__slug__expenses_month_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sites/{slug}/expenses/export.xlsx": {
         parameters: {
             query?: never;
@@ -5807,7 +6383,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gelir–gider raporu Excel (Özet, Kategori, İşletme Projesi) */
+        /** Gelir–gider raporu Excel (Özet, Kategori, İşletme Projesi, Aylık Kategori) */
         get: operations["income_expense_export_api_v1_sites__slug__reports_income_expense_export_xlsx_get"];
         put?: never;
         post?: never;
@@ -6370,6 +6946,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sites/{slug}/resident/packages/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kargolarım: bekleyen ve geçmiş (sayfalı)
+         * @description Kişinin bugün malik/kiracı/oturan olduğu bölümlere gelen kargolar, yeni üstte (A-SK-02).
+         *     Teslim kodu yalnız bekleyen kargoda döner (`resident/packages` ile aynı kural); kaydı yapan ve
+         *     teslim eden görevli, not dönmez.
+         */
+        get: operations["my_package_history_api_v1_sites__slug__resident_packages_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sites/{slug}/resident/packages": {
         parameters: {
             query?: never;
@@ -6379,8 +6977,9 @@ export interface paths {
         };
         /**
          * Bekleyen kargolarım (teslim koduyla)
-         * @description Kişinin bugün bağlı olduğu bölümlere gelen, teslim bekleyen kargolar. Teslim kodu yalnız
-         *     burada görünür (güvenlik uçları kodu döndürmez).
+         * @description Kişinin bugün bağlı olduğu bölümlere gelen, teslim bekleyen kargolar (en çok 50). Teslim
+         *     kodu yalnız sakin uçlarında görünür (güvenlik uçları kodu döndürmez). Geçmiş ve sayfalı
+         *     liste: `resident/packages/history`.
          */
         get: operations["my_packages_api_v1_sites__slug__resident_packages_get"];
         put?: never;
@@ -7654,6 +8253,26 @@ export interface paths {
         put?: never;
         /** Sayımı kaydet — fark onay kuralına bağlıysa 202 (hareket onaydan sonra) */
         post: operations["create_stock_count_api_v1_sites__slug__stock_counts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sites/{slug}/vendors/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tedarikçi kategorileri (süzgeç için)
+         * @description B-GD-03: kategori serbest metin; harf duyarsız birleştirilmiş liste (ada göre).
+         */
+        get: operations["vendor_categories_api_v1_sites__slug__vendors_categories_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10631,6 +11250,13 @@ export interface components {
              * @description oturumdaki kişi şimdi karar verebilir mi
              */
             can_decide: boolean;
+            /** @description karar veremiyorsa neden (A-FN-03): not_pending · own_request · already_decided · decided_by_delegate · role_changed · step_not_open · not_assigned · not_an_approver; verebiliyorsa null */
+            cannot_decide_reason?: components["schemas"]["CannotDecide"] | null;
+            /**
+             * Cannot Decide Message
+             * @description nedenin Türkçe açıklaması (ekranda gösterilir)
+             */
+            cannot_decide_message?: string | null;
             /**
              * Acting For
              * @description vekâleten karar verecekse asıl onaycı
@@ -11420,6 +12046,25 @@ export interface components {
              */
             all_requests: boolean;
         };
+        /** AssignedSiteOut */
+        AssignedSiteOut: {
+            /**
+             * Site Id
+             * Format: uuid
+             */
+            site_id: string;
+            /** Site Name */
+            site_name: string;
+            /** Site Slug */
+            site_slug: string;
+            /**
+             * Assigned At
+             * Format: date-time
+             */
+            assigned_at: string;
+            /** Assigned By */
+            assigned_by: string;
+        };
         /** AttendanceEventIn */
         AttendanceEventIn: {
             /**
@@ -12120,6 +12765,16 @@ export interface components {
             date: string;
             /** Vendor */
             vendor?: string | null;
+            /**
+             * Vendor Id
+             * @description tedarikçi kartı; verilirse `vendor` kartın adı olur
+             */
+            vendor_id?: string | null;
+            /**
+             * Contract Id
+             * @description sözleşme; karta bağlıysa tedarikçi onunla aynı olmalı (boşsa dolar)
+             */
+            contract_id?: string | null;
             /** Document Number */
             document_number?: string | null;
             /** Note */
@@ -12276,6 +12931,12 @@ export interface components {
              * @description .xlsx, en fazla 5 MB
              */
             file: string;
+            /**
+             * Update Existing
+             * @description var olanı güncelle (C-06): kayıtlı bölümün dolu hücreleri uygulanır; varsayılan false — kayıtlı bölüm atlanır
+             * @default false
+             */
+            update_existing: boolean;
         };
         /** Body_upload_vehicles_api_v1_sites__slug__imports_vehicles_post */
         Body_upload_vehicles_api_v1_sites__slug__imports_vehicles_post: {
@@ -12509,7 +13170,7 @@ export interface components {
             annual_amount: string;
             /**
              * Period Amount
-             * @description ilk kesimdeki tutar: yıllık tutar dönemlere `distribute` ile bölünür, kuruş farkı ilk dönemlere (yıllık toplam korunur, D-5)
+             * @description ilk kesimdeki tutar: yıllık tutar dönemlere `distribute` ile bölünür, kuruş farkı ilk dönemlere (yıllık toplam korunur, D-5). Başlangıç ayı varsa (C-10) kalan aylara bölünür
              * @example 1234.56
              */
             period_amount: string;
@@ -12564,6 +13225,12 @@ export interface components {
             fiscal_year: number;
             /** Name */
             name: string;
+            /**
+             * Start Month
+             * @description C-10: yıl ortasında başlayan sitede ilk kesim ayı
+             * @default 1
+             */
+            start_month: number;
         };
         /** BudgetPlanDetail */
         BudgetPlanDetail: {
@@ -12599,6 +13266,34 @@ export interface components {
              * @description 'Bütçe' onayına giden kesinleştirme talebi (D-16)
              */
             finalize_request_id?: string | null;
+            /**
+             * Start Month
+             * @description C-10: mali yılın ilk kesim ayı (1–12); yıllık tutar kalan aylara bölünür
+             * @default 1
+             */
+            start_month: number;
+            /**
+             * Version
+             * @description B-IP-03: revizyon sürümü (ilk proje 1)
+             * @default 1
+             */
+            version: number;
+            /**
+             * Previous Plan Id
+             * @description önceki sürüm
+             */
+            previous_plan_id?: string | null;
+            /**
+             * Next Plan Id
+             * @description bu sürümün revizyonu
+             */
+            next_plan_id?: string | null;
+            /** Rejected On */
+            rejected_on?: string | null;
+            /** @description B-IP-04: mistake (sehven) · wrong_entry (yanlış giriş) · resident_objection (sakin itirazı) · other */
+            rejection_reason?: components["schemas"]["BudgetRejectReason"] | null;
+            /** Rejection Note */
+            rejection_note?: string | null;
             /** Items */
             items: components["schemas"]["BudgetItemOut"][];
         };
@@ -12636,12 +13331,79 @@ export interface components {
              * @description 'Bütçe' onayına giden kesinleştirme talebi (D-16)
              */
             finalize_request_id?: string | null;
+            /**
+             * Start Month
+             * @description C-10: mali yılın ilk kesim ayı (1–12); yıllık tutar kalan aylara bölünür
+             * @default 1
+             */
+            start_month: number;
+            /**
+             * Version
+             * @description B-IP-03: revizyon sürümü (ilk proje 1)
+             * @default 1
+             */
+            version: number;
+            /**
+             * Previous Plan Id
+             * @description önceki sürüm
+             */
+            previous_plan_id?: string | null;
+            /**
+             * Next Plan Id
+             * @description bu sürümün revizyonu
+             */
+            next_plan_id?: string | null;
+            /** Rejected On */
+            rejected_on?: string | null;
+            /** @description B-IP-04: mistake (sehven) · wrong_entry (yanlış giriş) · resident_objection (sakin itirazı) · other */
+            rejection_reason?: components["schemas"]["BudgetRejectReason"] | null;
+            /** Rejection Note */
+            rejection_note?: string | null;
         };
+        /** BudgetPlanPatch */
+        BudgetPlanPatch: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Start Month
+             * @description C-10: ilk kesim ayı (1–12)
+             */
+            start_month?: number | null;
+        };
+        /** BudgetPlanRejectIn */
+        BudgetPlanRejectIn: {
+            /** @description mistake (sehven) · wrong_entry (yanlış giriş) · resident_objection (sakin itirazı) · other */
+            reason: components["schemas"]["BudgetRejectReason"];
+            /**
+             * Note
+             * @description açıklama (zorunlu)
+             */
+            note: string;
+        };
+        /** BudgetPlanReviseIn */
+        BudgetPlanReviseIn: {
+            /**
+             * Name
+             * @description boşsa önceki sürümün adı
+             */
+            name?: string | null;
+            /**
+             * Start Month
+             * @description boşsa önceki sürümün başlangıç ayı
+             */
+            start_month?: number | null;
+        };
+        /**
+         * BudgetRejectReason
+         * @description İşletme projesi red gerekçesi (B-IP-04, test notları 08.12.2026).
+         * @enum {string}
+         */
+        BudgetRejectReason: "mistake" | "wrong_entry" | "resident_objection" | "other";
         /**
          * BudgetStatus
          * @enum {string}
          */
-        BudgetStatus: "draft" | "notified" | "finalized" | "superseded";
+        BudgetStatus: "draft" | "notified" | "finalized" | "superseded" | "rejected";
         /** BudgetUpdateIn */
         BudgetUpdateIn: {
             /** Name */
@@ -12706,6 +13468,38 @@ export interface components {
             /** Failed */
             failed: components["schemas"]["BulkFailureOut"][];
         };
+        /** CalendarItemOut */
+        CalendarItemOut: {
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /** Organization Name */
+            organization_name: string;
+            /**
+             * Next Meeting On
+             * Format: date
+             */
+            next_meeting_on: string;
+            /**
+             * Overdue
+             * @description tarih geçti, yeni görüşme kaydedilmedi
+             */
+            overdue: boolean;
+            /**
+             * Last Met On
+             * Format: date
+             */
+            last_met_on: string;
+            /** Last Note */
+            last_note: string;
+            /**
+             * Meeting Id
+             * Format: uuid
+             */
+            meeting_id: string;
+        };
         /** CancelIn */
         CancelIn: {
             /** Reason */
@@ -12736,6 +13530,12 @@ export interface components {
              */
             can_take: string[];
         };
+        /**
+         * CannotDecide
+         * @description Oturumdaki kişi bu talepte neden karar veremiyor (A-FN-03; ekran nedeni tahmin etmez).
+         * @enum {string}
+         */
+        CannotDecide: "not_pending" | "own_request" | "already_decided" | "decided_by_delegate" | "role_changed" | "step_not_open" | "not_assigned" | "not_an_approver";
         /** CashAccountIn */
         CashAccountIn: {
             /** Name */
@@ -12806,6 +13606,29 @@ export interface components {
              * @example 1234.56
              */
             balance: string;
+        };
+        /**
+         * CashAccountPatch
+         * @description C-01: hesap bilgisi düzenleme. Yalnız gönderilen alanlar değişir. Tür, açılış bakiyesi
+         *     ve açılış tarihi buradan değişmez (para düzeltmesi hareketle yapılır).
+         */
+        CashAccountPatch: {
+            /** Name */
+            name?: string | null;
+            /** Bank Name */
+            bank_name?: string | null;
+            /**
+             * Iban
+             * @description TR + mod-97; boş metin ya da null IBAN'ı kaldırır
+             */
+            iban?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Is Active
+             * @description false: hesabı kapat (bakiye sıfır olmalı) · true: yeniden aç
+             */
+            is_active?: boolean | null;
         };
         /** CashAccountsOut */
         CashAccountsOut: {
@@ -13896,6 +14719,11 @@ export interface components {
             id: string;
             /** Vendor */
             vendor: string;
+            /**
+             * Vendor Id
+             * @description tedarikçi kartı
+             */
+            vendor_id?: string | null;
             /** Subject */
             subject: string;
             category: components["schemas"]["ContractCategory"];
@@ -14013,6 +14841,11 @@ export interface components {
         ContractIn: {
             /** Vendor */
             vendor?: string | null;
+            /**
+             * Vendor Id
+             * @description tedarikçi kartı (B-GD-05); verilirse `vendor` kartın adı olur
+             */
+            vendor_id?: string | null;
             /** Subject */
             subject?: string | null;
             /** Category */
@@ -14085,6 +14918,11 @@ export interface components {
             id: string;
             /** Vendor */
             vendor: string;
+            /**
+             * Vendor Id
+             * @description tedarikçi kartı
+             */
+            vendor_id?: string | null;
             /** Subject */
             subject: string;
             category: components["schemas"]["ContractCategory"];
@@ -14125,6 +14963,11 @@ export interface components {
         ContractPatch: {
             /** Vendor */
             vendor?: string | null;
+            /**
+             * Vendor Id
+             * @description tedarikçi kartı (B-GD-05); verilirse `vendor` kartın adı olur; null → bağı kaldır
+             */
+            vendor_id?: string | null;
             /** Subject */
             subject?: string | null;
             /** Category */
@@ -14201,7 +15044,7 @@ export interface components {
         ContractPerformanceOut: {
             /**
              * Vendor Id
-             * @description tedarikçi kartı (P10); kart bilgisi satın alma paketiyle gelecek
+             * @description tedarikçi kartı (B-GD-05)
              */
             vendor_id: string | null;
             vendor: components["schemas"]["ContractVendorOut"] | null;
@@ -14237,6 +15080,25 @@ export interface components {
          * @enum {string}
          */
         ContractState: "active" | "expiring" | "expired" | "archived";
+        /** ContractTermsOut */
+        ContractTermsOut: {
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /**
+             * Days Left
+             * @description bitişe kalan gün; geçmişse negatif, yoksa null
+             */
+            days_left: number | null;
+            /**
+             * Expiring
+             * @description bitişe 30 gün ya da daha az kaldı (geçmemiş)
+             */
+            expiring: boolean;
+            /** Expired */
+            expired: boolean;
+        };
         /** ContractVendorOut */
         ContractVendorOut: {
             /**
@@ -14370,6 +15232,25 @@ export interface components {
             /** Full Name */
             full_name: string;
         };
+        /** CustomerContactOut */
+        CustomerContactOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            /**
+             * Role
+             * @description şirket rolü: Sahip · Yönetici · Muhasebe · İzleyici
+             */
+            role: string;
+            /** Is Active */
+            is_active: boolean;
+        };
         /** CustomerCreate */
         CustomerCreate: {
             /** Name */
@@ -14385,6 +15266,76 @@ export interface components {
             admin_full_name: string;
             /** Admin Email */
             admin_email: string;
+        };
+        /** CustomerDetailOut */
+        CustomerDetailOut: {
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /** Name */
+            name: string;
+            /** Tax Number */
+            tax_number: string | null;
+            /** @description müşteri planı (yalnız kayıtta; modül site planından) */
+            plan: components["schemas"]["PlanRefOut"] | null;
+            /**
+             * Contacts
+             * @description şirket kullanıcıları
+             */
+            contacts: components["schemas"]["CustomerContactOut"][];
+            /** Sites */
+            sites: components["schemas"]["CustomerSiteOut"][];
+            /** Unit Count */
+            unit_count: number;
+            last_meeting: components["schemas"]["CustomerMeetingOut"] | null;
+            /**
+             * Next Meeting On
+             * @description en son görüşmede planlanan tarih
+             */
+            next_meeting_on: string | null;
+        };
+        /** CustomerMeetingIn */
+        CustomerMeetingIn: {
+            /**
+             * Met On
+             * Format: date
+             */
+            met_on: string;
+            /** Note */
+            note: string;
+            /** Next Meeting On */
+            next_meeting_on?: string | null;
+        };
+        /** CustomerMeetingOut */
+        CustomerMeetingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /**
+             * Met On
+             * Format: date
+             */
+            met_on: string;
+            /** Note */
+            note: string;
+            /** Next Meeting On */
+            next_meeting_on: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** CustomerOut */
         CustomerOut: {
@@ -14417,6 +15368,32 @@ export interface components {
         CustomerPatch: {
             /** Name */
             name: string;
+        };
+        /** CustomerSiteOut */
+        CustomerSiteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Lifecycle Status
+             * @description setup · live
+             */
+            lifecycle_status: string;
+            plan: components["schemas"]["PlanRefOut"] | null;
+            /** Units */
+            units: number;
+            /**
+             * Over Cap
+             * @description bölüm sayısı plan tavanını aştı (kullanım durmaz, uyarı)
+             */
+            over_cap: boolean;
+            contract: components["schemas"]["ContractTermsOut"];
         };
         /** CustomerSummaryOut */
         CustomerSummaryOut: {
@@ -14502,6 +15479,39 @@ export interface components {
             done: components["schemas"]["TaskCompletionOut"] | null;
             /** @description upcoming · due · late · done · failed */
             status: components["schemas"]["TaskStatus"];
+        };
+        /** DeactivationCheckOut */
+        DeactivationCheckOut: {
+            /**
+             * Key
+             * @description open_receivables · open_credits · cash_balances · unpaid_expenses · draft_charge_runs · pending_approvals · open_requests · pending_registrations
+             */
+            key: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+            /**
+             * Blocking
+             * @description sayı > 0 iken pasife almayı engeller
+             */
+            blocking: boolean;
+        };
+        /** DeactivationPrecheckOut */
+        DeactivationPrecheckOut: {
+            site: components["schemas"]["SiteLifecycleOut"];
+            /**
+             * Can Deactivate
+             * @description engelleyici süreç yok ve site aktif
+             */
+            can_deactivate: boolean;
+            /** Checks */
+            checks: components["schemas"]["DeactivationCheckOut"][];
+            /**
+             * Decision Note
+             * @description ürün kararı bekleyen kural (kararlar #4)
+             */
+            decision_note: string;
         };
         /** DebtorOut */
         DebtorOut: {
@@ -15633,6 +16643,34 @@ export interface components {
             name: string;
             kind: components["schemas"]["ExpenseCategoryKind"];
         };
+        /** ExpenseMonthSummaryOut */
+        ExpenseMonthSummaryOut: {
+            /**
+             * Total
+             * @description gerçekleşen gider (geri alınan ve düzeltmeler hariç)
+             * @example 1234.56
+             */
+            total: string;
+            /**
+             * Unpaid Total
+             * @description Para: metin, 2 ondalık (TRY).
+             * @example 1234.56
+             */
+            unpaid_total: string;
+            /** Unpaid Count */
+            unpaid_count: number;
+            /** By Category */
+            by_category: components["schemas"]["CategoryTotalOut"][];
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Period
+             * @description `12/2026`
+             */
+            period: string;
+        };
         /** ExpenseOut */
         ExpenseOut: {
             /**
@@ -15662,8 +16700,21 @@ export interface components {
              * @description belge tarihi
              */
             date: string;
-            /** Vendor */
+            /**
+             * Vendor
+             * @description firma metni; kart seçildiyse kartın adı
+             */
             vendor: string | null;
+            /**
+             * Vendor Id
+             * @description tedarikçi kartı (B-GD-03)
+             */
+            vendor_id?: string | null;
+            /**
+             * Contract Id
+             * @description sözleşme (B-GD-05)
+             */
+            contract_id?: string | null;
             /** Document Number */
             document_number: string | null;
             /** Note */
@@ -15755,6 +16806,52 @@ export interface components {
             unpaid_count: number;
             /** By Category */
             by_category: components["schemas"]["CategoryTotalOut"][];
+        };
+        /** ExpiringContractOut */
+        ExpiringContractOut: {
+            /**
+             * Site Id
+             * Format: uuid
+             */
+            site_id: string;
+            /** Site Name */
+            site_name: string;
+            /** Site Slug */
+            site_slug: string;
+            /** Organization Id */
+            organization_id: string | null;
+            /** Organization Name */
+            organization_name: string | null;
+            /** Plan Name */
+            plan_name: string | null;
+            /** Contract Start Date */
+            contract_start_date: string | null;
+            /**
+             * Contract End Date
+             * Format: date
+             */
+            contract_end_date: string;
+            /**
+             * Days Left
+             * @description bitişe kalan gün (bugün biten 0, geçmiş negatif)
+             */
+            days_left: number;
+        };
+        /** ExpiringContractPage */
+        ExpiringContractPage: {
+            /** Items */
+            items: components["schemas"]["ExpiringContractOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+            /**
+             * Days
+             * @description uyarı eşiği (gün)
+             */
+            days: number;
         };
         /**
          * ExpiryWarning
@@ -16456,7 +17553,7 @@ export interface components {
         ImportIssueOut: {
             /**
              * Row Number
-             * @description Excel satır numarası; dosya geneli için null
+             * @description Excel satır numarası (tablo modunda tablo satırı, 1'den); dosya geneli null
              */
             row_number: number | null;
             /**
@@ -16512,13 +17609,6 @@ export interface components {
         /** ImportPreviewOut */
         ImportPreviewOut: {
             /**
-             * Import Id
-             * @description Onay için; aktarılacak yeni bölüm yoksa null (onay düğmesi kapalı)
-             */
-            import_id: string | null;
-            /** Expires At */
-            expires_at: string | null;
-            /**
              * Total Rows
              * @description Boş olmayan veri satırı
              */
@@ -16535,9 +17625,27 @@ export interface components {
             new_count: number;
             /**
              * Existing Count
-             * @description Sitede zaten kayıtlı; atlanacak
+             * @description Sitede zaten kayıtlı (atlanacak ya da güncellenecek)
              */
             existing_count: number;
+            /**
+             * Update Existing
+             * @description 'var olanı güncelle' seçili mi
+             * @default false
+             */
+            update_existing: boolean;
+            /**
+             * Update Count
+             * @description Onayda güncellenecek kayıtlı bölüm
+             * @default 0
+             */
+            update_count: number;
+            /**
+             * Unchanged Count
+             * @description Kayıtlı, değişecek bir şey yok
+             * @default 0
+             */
+            unchanged_count: number;
             /** Error Count */
             error_count: number;
             /** Warning Count */
@@ -16551,6 +17659,15 @@ export interface components {
              * @description K16: tek kişide birleşecek kayıtlar (ad + telefon aynı)
              */
             person_merges: components["schemas"]["ImportPersonMergeOut"][];
+            /** @description Arsa payı kontrolü (C-06/C-19): paydalar ve toplam */
+            land_share?: components["schemas"]["LandShareOut"] | null;
+            /**
+             * Import Id
+             * @description Onay için; yazılacak yeni ya da güncellenecek bölüm yoksa null (onay düğmesi kapalı)
+             */
+            import_id: string | null;
+            /** Expires At */
+            expires_at: string | null;
         };
         /** ImportResultOut */
         ImportResultOut: {
@@ -16569,6 +17686,27 @@ export interface components {
              * @description Zaten kayıtlı olduğu için atlanan bölümler (`A-5`)
              */
             skipped: string[];
+            /**
+             * Updated Units
+             * @description Güncellenen kayıtlı bölüm
+             * @default 0
+             */
+            updated_units: number;
+            /**
+             * Updated
+             * @description Güncellenen bölümler (`A-2`)
+             */
+            updated?: string[];
+            /**
+             * Unchanged
+             * @description Kayıtlı, değişiklik yok
+             */
+            unchanged?: string[];
+            /**
+             * Conflicts
+             * @description Malik/kiracı farklı olduğu için kişisi değiştirilmeyen bölümler
+             */
+            conflicts?: string[];
         };
         /** ImportRowIssueOut */
         ImportRowIssueOut: {
@@ -16621,9 +17759,21 @@ export interface components {
             tenant: components["schemas"]["ImportPersonOut"] | null;
             /**
              * Already Exists
-             * @description Sitede zaten kayıtlı; onayda atlanır
+             * @description Sitede zaten kayıtlı
              */
             already_exists: boolean;
+            /**
+             * Action
+             * @description onayda: create (yeni) · update (kayıtlı, güncellenecek) · unchanged (kayıtlı, değişiklik yok) · skip (kayıtlı, 'var olanı güncelle' kapalı — atlanır)
+             * @default create
+             * @enum {string}
+             */
+            action: "create" | "update" | "unchanged" | "skip";
+            /**
+             * Changes
+             * @description update'te değişecekler: floor, usage, gross_area, net_area, land_share_numerator, land_share_denominator, unit_type_id, owner, tenant, owner_contact, tenant_contact
+             */
+            changes?: string[];
         };
         /**
          * Importance
@@ -17387,6 +18537,54 @@ export interface components {
          * @enum {string}
          */
         KvkkCategory: "identity" | "contact" | "finance" | "location_plate" | "other";
+        /** LandShareIssueOut */
+        LandShareIssueOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Issue
+             * @description missing: pay/payda yok · denominator_mismatch: payda sitedeki en sık paydadan farklı
+             * @enum {string}
+             */
+            issue: "missing" | "denominator_mismatch";
+            /** Land Share Numerator */
+            land_share_numerator: number | null;
+            /** Land Share Denominator */
+            land_share_denominator: number | null;
+        };
+        /** LandShareOut */
+        LandShareOut: {
+            /**
+             * File Sum
+             * @description satırlardaki arsa payı (pay) toplamı
+             */
+            file_sum: number;
+            /**
+             * File Denominators
+             * @description satırlardaki farklı paydalar
+             */
+            file_denominators: number[];
+            /**
+             * Site Sum After
+             * @description onaydan sonra etkin bölümlerin pay toplamı
+             */
+            site_sum_after: number;
+            /**
+             * Site Denominator After
+             * @description onaydan sonra en sık payda
+             */
+            site_denominator_after: number | null;
+            /**
+             * Mismatch
+             * @description onaydan sonra toplam paydaya eşit değil
+             */
+            mismatch: boolean;
+        };
         /** LastChargeOut */
         LastChargeOut: {
             /** Period */
@@ -17968,8 +19166,21 @@ export interface components {
             full_name: string;
             /** Kind */
             kind: string;
-            /** Is Platform Admin */
+            /**
+             * Is Platform Admin
+             * @description platform ekibi üyesi (platform paneli)
+             */
             is_platform_admin: boolean;
+            /**
+             * Platform Role
+             * @description platform ekibindeki rol: admin · support · developer · accounting · sales (B-MF-02); ekip üyesi değilse null
+             */
+            platform_role?: string | null;
+            /**
+             * Platform Permissions
+             * @description platform ekibi izinleri (`GET /platform/roles`); menüyü buna göre göster
+             */
+            platform_permissions?: string[];
             /** Can See Portfolio */
             can_see_portfolio: boolean;
             /**
@@ -18525,6 +19736,11 @@ export interface components {
              * @example 1234.56
              */
             difference: string;
+            /**
+             * Categories
+             * @description A-BG-02: o ayın gider kategorileri (pay % ay içinde), büyükten küçüğe
+             */
+            categories?: components["schemas"]["CategoryOut"][];
         };
         /** MoveIn */
         MoveIn: {
@@ -18690,6 +19906,36 @@ export interface components {
             /** @description henüz yanıt yoksa null */
             status: components["schemas"]["MyUnitSafetyOut"] | null;
         };
+        /** MyGateLogOut */
+        MyGateLogOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Name */
+            unit_name: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            direction: components["schemas"]["GateDirection"];
+            /**
+             * Plate
+             * @description görüntü biçimi (34 ABC 123); saklama süresi dolunca boş
+             */
+            plate: string | null;
+            /** @description registered: bölümün aracı · guest: misafiri */
+            result: components["schemas"]["PlateResult"];
+            /** Gate Name */
+            gate_name: string | null;
+        };
         /** MyPackage */
         MyPackage: {
             /**
@@ -18711,6 +19957,42 @@ export interface components {
              * @description teslim kodu — kargoyu alırken güvenliğe söylenir
              */
             pickup_code: string;
+        };
+        /** MyPackageHistoryOut */
+        MyPackageHistoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Name */
+            unit_name: string;
+            /** Carrier */
+            carrier: string | null;
+            /** @description waiting · delivered · returned */
+            status: components["schemas"]["PackageStatus"];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Delivered At */
+            delivered_at: string | null;
+            /**
+             * Delivered To
+             * @description teslim alan (güvenliğin yazdığı ad)
+             */
+            delivered_to: string | null;
+            /**
+             * Pickup Code
+             * @description teslim kodu — YALNIZ bekleyen kargoda; teslim edilen/iade edilende null
+             */
+            pickup_code: string | null;
         };
         /** MyPermitsOut */
         MyPermitsOut: {
@@ -19482,6 +20764,17 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[CalendarItemOut] */
+        Page_CalendarItemOut_: {
+            /** Items */
+            items: components["schemas"]["CalendarItemOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
         /** Page[ChargeOut] */
         Page_ChargeOut_: {
             /** Items */
@@ -19508,6 +20801,17 @@ export interface components {
         Page_CollectionTimelineItemOut_: {
             /** Items */
             items: components["schemas"]["CollectionTimelineItemOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[CustomerMeetingOut] */
+        Page_CustomerMeetingOut_: {
+            /** Items */
+            items: components["schemas"]["CustomerMeetingOut"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -19691,6 +20995,28 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[MyGateLogOut] */
+        Page_MyGateLogOut_: {
+            /** Items */
+            items: components["schemas"]["MyGateLogOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[MyPackageHistoryOut] */
+        Page_MyPackageHistoryOut_: {
+            /** Items */
+            items: components["schemas"]["MyPackageHistoryOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
         /** Page[MyPrivacyRequestOut] */
         Page_MyPrivacyRequestOut_: {
             /** Items */
@@ -19794,6 +21120,17 @@ export interface components {
         Page_PlanOut_: {
             /** Items */
             items: components["schemas"]["PlanOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[PlatformUserOut] */
+        Page_PlatformUserOut_: {
+            /** Items */
+            items: components["schemas"]["PlatformUserOut"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -20386,6 +21723,49 @@ export interface components {
             is_current: boolean;
             person: components["schemas"]["PersonOut"];
         };
+        /** PartyReinstateIn */
+        PartyReinstateIn: {
+            /**
+             * Reason
+             * @description denetim kaydına yazılır (ör. 'yanlış daire')
+             */
+            reason?: string | null;
+        };
+        /** PartyReinstated */
+        PartyReinstated: {
+            party: components["schemas"]["PartyOut"];
+            /**
+             * Previous End Date
+             * Format: date
+             * @description kaldırılan bitiş tarihi
+             */
+            previous_end_date: string;
+            /**
+             * Reopened Accounts
+             * @description malik geri geldi, bölümde kiracı yok: yeniden açılan oturan (`-O`) hesabı
+             */
+            reopened_accounts: components["schemas"]["site_yonetim__api__v1__structure__AccountOut"][];
+            /**
+             * Opened Accounts
+             * @description eksik olduğu için açılan hesaplar
+             */
+            opened_accounts: components["schemas"]["site_yonetim__api__v1__structure__AccountOut"][];
+            /**
+             * Closed Accounts
+             * @description kiracı geri geldi: kurala göre yeniden kapanan malik oturan (`-O`) hesabı
+             */
+            closed_accounts: components["schemas"]["site_yonetim__api__v1__structure__AccountOut"][];
+            /**
+             * Kept Open Accounts
+             * @description şimdilik açık kalan, günlük yapı işinin kapatacağı malik oturan hesapları
+             */
+            kept_open_accounts: components["schemas"]["PendingCloseAccountOut"][];
+            /**
+             * Charges After End
+             * @description bitişten sonraki aylara yazılmış tahakkuk satırı; tutarlar değişmez
+             */
+            charges_after_end: number;
+        };
         /**
          * PartyRole
          * @enum {string}
@@ -20727,6 +22107,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Receipt Group Id
+             * @description bölüm bazında tek tahsilatta (C-21) aynı işlemin tahsilatlarını bağlar
+             */
+            receipt_group_id?: string | null;
             /** Reference Code */
             reference_code: string;
             /** Unit Name */
@@ -20777,6 +22162,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Receipt Group Id
+             * @description bölüm bazında tek tahsilatta (C-21) aynı işlemin tahsilatlarını bağlar
+             */
+            receipt_group_id?: string | null;
         };
         /** PaymentPlanCancelIn */
         PaymentPlanCancelIn: {
@@ -21250,6 +22640,27 @@ export interface components {
          * @enum {string}
          */
         PermitType: "renovation" | "move_in" | "move_out";
+        /** PersonAccountOut */
+        PersonAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Name */
+            unit_name: string;
+            /** Kind */
+            kind: string;
+            /** Reference Code */
+            reference_code: string;
+            /** Is Closed */
+            is_closed: boolean;
+        };
         /** PersonCreate */
         PersonCreate: {
             /** Phone */
@@ -21260,6 +22671,55 @@ export interface components {
             first_name: string;
             /** Last Name */
             last_name: string;
+        };
+        /** PersonDetailOut */
+        PersonDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Phone
+             * @description Maskeli (`+90 532 *** ** 33`); yalnız people.contact izniyle, aksi halde null
+             */
+            phone: string | null;
+            /**
+             * Email
+             * @description Maskeli (`a***@ornek.com`); yalnız people.contact izniyle, aksi halde null
+             */
+            email: string | null;
+            /**
+             * Current Roles
+             * @description bugün etkin ilişkilerin rolleri
+             */
+            current_roles: components["schemas"]["PartyRole"][];
+            /**
+             * Has Login
+             * @description sakin giriş hesabı bağlı mı
+             */
+            has_login: boolean;
+            /**
+             * Units
+             * @description ilişkiler (geçmiş dahil, yeniden eskiye); units.read yoksa null
+             */
+            units: components["schemas"]["PersonUnitOut"][] | null;
+            /**
+             * Vehicles
+             * @description sahibi olduğu etkin/onay bekleyen araçlar; units.read yoksa null
+             */
+            vehicles: components["schemas"]["PersonVehicleOut"][] | null;
+            /**
+             * Accounts
+             * @description cari hesaplar (referans kodu); units.read yoksa null
+             */
+            accounts: components["schemas"]["PersonAccountOut"][] | null;
         };
         /** PersonOut */
         PersonOut: {
@@ -21290,6 +22750,39 @@ export interface components {
          * @enum {string}
          */
         PersonRule: "owner_group" | "per_unit";
+        /** PersonUnitOut */
+        PersonUnitOut: {
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /**
+             * Unit Name
+             * @description `A-12`
+             */
+            unit_name: string;
+            role: components["schemas"]["PartyRole"];
+            /**
+             * Share Percent
+             * @description malik hissesi, "100.00"
+             */
+            share_percent: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Is Current */
+            is_current: boolean;
+        };
         /** PersonUpdate */
         PersonUpdate: {
             /** Phone */
@@ -21300,6 +22793,39 @@ export interface components {
             first_name?: string | null;
             /** Last Name */
             last_name?: string | null;
+        };
+        /** PersonVehicleOut */
+        PersonVehicleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Name */
+            unit_name: string;
+            /**
+             * Plate
+             * @description normalize: `34ABC123`
+             */
+            plate: string;
+            /**
+             * Plate Display
+             * @description `34 ABC 123`
+             */
+            plate_display: string;
+            /** Brand Model */
+            brand_model: string | null;
+            /** Color */
+            color: string | null;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
         };
         /** PhoneChangeConfirmIn */
         PhoneChangeConfirmIn: {
@@ -21368,6 +22894,28 @@ export interface components {
             allowed_modules: string[];
             /** @description site: siteye atanır · organization: yönetim şirketi planı (portföy), siteye atanamaz */
             scope: components["schemas"]["PlanScope"];
+            /** @description destek seviyesi (A-PY-04): business_hours · critical_24_7 · full_24_7 */
+            support_tier: components["schemas"]["SupportTier"];
+            /**
+             * Support Tier Label
+             * @description ör. "Kritik konularda 7/24 destek"
+             */
+            support_tier_label: string;
+        };
+        /** PlanRefOut */
+        PlanRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Max Units */
+            max_units: number | null;
+            support_tier: components["schemas"]["SupportTier"];
+            /** Support Tier Label */
+            support_tier_label: string;
         };
         /**
          * PlanScope
@@ -21410,6 +22958,100 @@ export interface components {
          * @enum {string}
          */
         PlateResult: "registered" | "guest" | "unknown";
+        /**
+         * PlatformPermission
+         * @enum {string}
+         */
+        PlatformPermission: "platform.admin" | "platform.overview.read" | "platform.customers.read" | "platform.customers.manage" | "platform.support.tickets" | "platform.support.all_sites" | "platform.support.assign" | "platform.knowledge.manage" | "platform.index_values.manage" | "platform.users.manage";
+        /** PlatformPermissionOut */
+        PlatformPermissionOut: {
+            key: components["schemas"]["PlatformPermission"];
+            /** Description */
+            description: string;
+        };
+        /**
+         * PlatformRole
+         * @enum {string}
+         */
+        PlatformRole: "admin" | "support" | "developer" | "accounting" | "sales";
+        /** PlatformRoleOut */
+        PlatformRoleOut: {
+            key: components["schemas"]["PlatformRole"];
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Permissions */
+            permissions: components["schemas"]["PlatformPermissionOut"][];
+            /**
+             * Ticket Kinds
+             * @description yalnız bu bilet türleri (A-DS-01); null: bütün türler
+             */
+            ticket_kinds: components["schemas"]["TicketKind"][] | null;
+            /**
+             * Site Scoped
+             * @description biletleri yalnız atandığı sitelerde görür (B-MF-03)
+             */
+            site_scoped: boolean;
+        };
+        /** PlatformUserCreatedOut */
+        PlatformUserCreatedOut: {
+            user: components["schemas"]["PlatformUserOut"];
+            invitation: components["schemas"]["MemberInvitationOut"];
+        };
+        /** PlatformUserIn */
+        PlatformUserIn: {
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+            platform_role: components["schemas"]["PlatformRole"];
+        };
+        /** PlatformUserOut */
+        PlatformUserOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            platform_role: components["schemas"]["PlatformRole"];
+            /** Role Name */
+            role_name: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Invitation Pending
+             * @description parolasını henüz belirlemedi (davet bekliyor)
+             */
+            invitation_pending: boolean;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Sites
+             * @description destek için atandığı siteler (B-MF-03)
+             */
+            sites: components["schemas"]["AssignedSiteOut"][];
+        };
+        /** PlatformUserPatch */
+        PlatformUserPatch: {
+            platform_role?: components["schemas"]["PlatformRole"] | null;
+            /**
+             * Is Active
+             * @description false: erişimi kapat (oturumlar biter)
+             */
+            is_active?: boolean | null;
+        };
         /** PolicyIn */
         PolicyIn: {
             /** Kind */
@@ -24476,14 +26118,30 @@ export interface components {
         ResidentReservationsOut: {
             /**
              * Reservations
-             * @description son 30, yeniden eskiye
+             * @description bu sayfa (varsayılan ilk 30), yeniden eskiye
              */
             reservations: components["schemas"]["ResidentReservationOut"][];
             /**
              * Waitlist
-             * @description açık bekleme kayıtları
+             * @description açık bekleme kayıtları (sayfasız)
              */
             waitlist: components["schemas"]["WaitlistEntryOut"][];
+            /**
+             * Total
+             * @description süzgece uyan bütün rezervasyonlar
+             * @default 0
+             */
+            total: number;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /**
+             * Page Size
+             * @default 30
+             */
+            page_size: number;
         };
         /** ResidentTransparencyReportOut */
         ResidentTransparencyReportOut: {
@@ -25590,6 +27248,11 @@ export interface components {
             link: string | null;
             /** Required */
             required: boolean;
+            /**
+             * Units
+             * @description A-ST-02: maddeyi bozan bölümler (owners, shares, land_share; ilk 100) — bölüm kartına `/s/{slug}/daireler/{id}`
+             */
+            units?: components["schemas"]["SetupUnitOut"][];
         };
         /** SetupOut */
         SetupOut: {
@@ -25615,6 +27278,34 @@ export interface components {
             opening_reconciled_at: string | null;
             /** Checklist */
             checklist: components["schemas"]["SetupChecklistItemOut"][];
+        };
+        /** SetupStepOut */
+        SetupStepOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Link
+             * @description ilgili ekran: `/s/{slug}/{link}`
+             */
+            link: string | null;
+        };
+        /** SetupUnitOut */
+        SetupUnitOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Issue
+             * @description no_owner: malik yok · shares_incomplete: hisse toplamı %100 değil · land_share_missing: arsa payı yok · land_share_denominator: payda sitedeki en sık paydadan farklı
+             * @enum {string}
+             */
+            issue: "no_owner" | "shares_incomplete" | "land_share_missing" | "land_share_denominator";
         };
         /** ShareGapOut */
         ShareGapOut: {
@@ -26030,6 +27721,37 @@ export interface components {
              */
             access_ends_at: string | null;
         };
+        /** SiteActivateIn */
+        SiteActivateIn: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /** SiteAssignIn */
+        SiteAssignIn: {
+            /**
+             * Site Id
+             * Format: uuid
+             */
+            site_id: string;
+        };
+        /** SiteContractIn */
+        SiteContractIn: {
+            /** Contract Start Date */
+            contract_start_date?: string | null;
+            /** Contract End Date */
+            contract_end_date?: string | null;
+        };
+        /** SiteContractOut */
+        SiteContractOut: {
+            /**
+             * Site Id
+             * Format: uuid
+             */
+            site_id: string;
+            /** Site Name */
+            site_name: string;
+            contract: components["schemas"]["ContractTermsOut"];
+        };
         /** SiteCreate */
         SiteCreate: {
             /** Name */
@@ -26055,6 +27777,13 @@ export interface components {
             iban?: string | null;
             /** Bank Name */
             bank_name?: string | null;
+            /**
+             * Modules
+             * @description C-16: açık başlayacak modüller (diğerleri kapalı). Boş bırakılırsa plan varsayılanı. Çekirdek `finance` her zaman açık; planda olmayan 422 `module_not_in_plan`
+             */
+            modules?: components["schemas"]["ModuleKey"][] | null;
+            /** @description C-16: isteğe bağlı site yöneticisi. Yeni e-posta → kullanıcı + 72 saatlik davet; kayıtlı e-posta → mevcut kullanıcıya Yönetici rolü */
+            manager?: components["schemas"]["SiteManagerIn"] | null;
         };
         /** SiteCreatedOut */
         SiteCreatedOut: {
@@ -26093,6 +27822,43 @@ export interface components {
              * @description gönderilen adres eki kurala göre düzeltildi (küçük harf, Türkçe harf eşleme, boşluk → tire); kullanılan ek `slug`
              */
             slug_adjusted: boolean;
+            /** @description açılışta atanan site yöneticisi (C-16) */
+            manager?: components["schemas"]["SiteManagerOut"] | null;
+        };
+        /** SiteDeactivateIn */
+        SiteDeactivateIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** SiteDeleteIn */
+        SiteDeleteIn: {
+            /**
+             * Confirm Slug
+             * @description onay: sitenin adres ekini aynen yazın (ör. lale-evleri)
+             */
+            confirm_slug: string;
+            /** Reason */
+            reason: string;
+        };
+        /** SiteDeletedOut */
+        SiteDeletedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Slug
+             * @description silinmeden önceki adres eki (artık yeniden kullanılabilir)
+             */
+            slug: string;
+            /**
+             * Deleted At
+             * Format: date-time
+             */
+            deleted_at: string;
         };
         /** SiteFinanceOut */
         SiteFinanceOut: {
@@ -26121,6 +27887,54 @@ export interface components {
             open_balance: string;
             /** Debtor Count */
             debtor_count: number;
+        };
+        /** SiteLifecycleOut */
+        SiteLifecycleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Lifecycle Status
+             * @enum {string}
+             */
+            lifecycle_status: "setup" | "live";
+            /** Went Live At */
+            went_live_at: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Deactivated At */
+            deactivated_at: string | null;
+            /** Deactivation Reason */
+            deactivation_reason: string | null;
+            /** Can Delete */
+            can_delete: boolean;
+        };
+        /** SiteManagerIn */
+        SiteManagerIn: {
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+        };
+        /** SiteManagerOut */
+        SiteManagerOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+            /** @description yeni kullanıcıya gönderilen davet; kayıtlı kullanıcıda null */
+            invitation: components["schemas"]["MemberInvitationOut"] | null;
         };
         /** SiteOut */
         SiteOut: {
@@ -26233,7 +28047,7 @@ export interface components {
             access_mode: components["schemas"]["AccessMode"];
             /**
              * Read Only
-             * @description salt okunur: yazma istekleri 403 `read_only`
+             * @description salt okunur: yazma istekleri 403 `read_only` (pasif sitede `site_inactive`)
              */
             read_only: boolean;
             /**
@@ -26246,6 +28060,44 @@ export interface components {
              * @description görüntülenen sakinin adı (view_as)
              */
             view_as_person_name: string | null;
+            /**
+             * Lifecycle Status
+             * @description setup: kurulumda (sakin daveti kapalı) · live: canlı
+             * @enum {string}
+             */
+            lifecycle_status: "setup" | "live";
+            /** Went Live At */
+            went_live_at: string | null;
+            /**
+             * Is Active
+             * @description false: site pasif — yazma istekleri 403 `site_inactive`
+             */
+            is_active: boolean;
+            /** Deactivated At */
+            deactivated_at: string | null;
+            /** @description yalnız kurulumdaki sitede: ilerleme ve sıradaki adım (modül izni gerekmez) */
+            setup: components["schemas"]["SiteSetupOut"] | null;
+        };
+        /**
+         * SiteSetupOut
+         * @description Kurulum ilerlemesi — yalnız sayılar ve sıradaki adım; ayrıntı `GET …/setup`'ta.
+         */
+        SiteSetupOut: {
+            /**
+             * Ready
+             * @description zorunlu maddelerin hepsi tamam (canlıya alınabilir)
+             */
+            ready: boolean;
+            /** Completed */
+            completed: number;
+            /** Total */
+            total: number;
+            /** Required Completed */
+            required_completed: number;
+            /** Required Total */
+            required_total: number;
+            /** @description ilk eksik zorunlu madde (yoksa isteğe bağlı) */
+            next_step: components["schemas"]["SetupStepOut"] | null;
         };
         /** SiteUnreadOut */
         SiteUnreadOut: {
@@ -26283,6 +28135,33 @@ export interface components {
              * @description bölüm sayısı plan tavanını aşmış
              */
             over_cap: boolean;
+            /** Property Kind */
+            property_kind: string;
+            /** Address */
+            address: string | null;
+            /** City */
+            city: string | null;
+            /** District */
+            district: string | null;
+            /**
+             * Lifecycle Status
+             * @enum {string}
+             */
+            lifecycle_status: "setup" | "live";
+            /** Went Live At */
+            went_live_at: string | null;
+            /**
+             * Is Active
+             * @description false: pasif site (yazma kapalı, veri yerinde)
+             */
+            is_active: boolean;
+            /** Deactivated At */
+            deactivated_at: string | null;
+            /**
+             * Can Delete
+             * @description yalnız kurulumdaki, hiç canlıya alınmamış site silinir
+             */
+            can_delete: boolean;
         };
         /** SkippedOut */
         SkippedOut: {
@@ -26975,6 +28854,16 @@ export interface components {
             units_shares_incomplete: components["schemas"]["ShareGapOut"][];
             /** Common Area Count */
             common_area_count: number;
+            /**
+             * Land Share Issues
+             * @description A-ST-02: arsa payı sorunlu bölümler (blok/no sırasıyla ilk 100)
+             */
+            land_share_issues: components["schemas"]["LandShareIssueOut"][];
+            /**
+             * Land Share Issue Count
+             * @description arsa payı sorunlu bölümlerin tamamı
+             */
+            land_share_issue_count: number;
         };
         /** SuggestionOut */
         SuggestionOut: {
@@ -27086,6 +28975,11 @@ export interface components {
             body: string;
             category: components["schemas"]["TicketCategory"];
             priority: components["schemas"]["TicketPriority"];
+            /**
+             * @description software: yazılım hatası/geliştirme · process: süreç desteği · other (A-DS-01); boşsa process
+             * @default process
+             */
+            kind: components["schemas"]["TicketKind"];
             context?: components["schemas"]["TicketContextIn"];
         };
         /** SupportTicketOut */
@@ -27105,6 +28999,10 @@ export interface components {
             /** Site Name */
             site_name: string;
             category: components["schemas"]["TicketCategory"];
+            /** @description software · process · other (A-DS-01) */
+            kind: components["schemas"]["TicketKind"];
+            /** Kind Label */
+            kind_label: string;
             priority: components["schemas"]["TicketPriority"];
             /** Title */
             title: string;
@@ -27134,6 +29032,13 @@ export interface components {
              * @description kritik bilet nöbet hattına düştü (paket 7/24 ise)
              */
             on_call: boolean;
+            /**
+             * Assigned To Id
+             * @description biletle ilgilenen destek personeli (sitenin atanmış personeli; B-MF-03)
+             */
+            assigned_to_id: string | null;
+            /** Assigned To Name */
+            assigned_to_name: string | null;
         };
         /** SupportTicketPage */
         SupportTicketPage: {
@@ -27147,6 +29052,12 @@ export interface components {
             total: number;
             summary: components["schemas"]["TicketSummaryOut"];
         };
+        /**
+         * SupportTier
+         * @description Paket destek seviyesi (Ürün Dokümanı 3.2).
+         * @enum {string}
+         */
+        SupportTier: "business_hours" | "critical_24_7" | "full_24_7";
         /** TariffWriteOut */
         TariffWriteOut: {
             /**
@@ -27494,6 +29405,14 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** TicketAssignIn */
+        TicketAssignIn: {
+            /**
+             * User Id
+             * @description boş: atamayı kaldır
+             */
+            user_id: string | null;
+        };
         /**
          * TicketCategory
          * @enum {string}
@@ -27533,6 +29452,12 @@ export interface components {
             /** Correlation Id */
             correlation_id: string;
         };
+        /**
+         * TicketKind
+         * @description Biletin türü — hangi ekibin alanı (A-DS-01). Kategori (konu) ayrıdır.
+         * @enum {string}
+         */
+        TicketKind: "software" | "process" | "other";
         /** TicketMessageIn */
         TicketMessageIn: {
             /** Body */
@@ -28229,6 +30154,30 @@ export interface components {
             /** Tenant Names */
             tenant_names: string[];
         };
+        /** UnitOpenDebtOut */
+        UnitOpenDebtOut: {
+            /**
+             * Ledger Entry Id
+             * Format: uuid
+             */
+            ledger_entry_id: string;
+            /** Description */
+            description: string;
+            /**
+             * Due Date
+             * Format: date
+             * @description vadesi; yoksa hareket tarihi
+             */
+            due_date: string;
+            /** Is Late Fee */
+            is_late_fee: boolean;
+            /**
+             * Open Amount
+             * @description Para: metin, 2 ondalık (TRY).
+             * @example 1234.56
+             */
+            open_amount: string;
+        };
         /** UnitOverviewOut */
         UnitOverviewOut: {
             /**
@@ -28247,8 +30196,143 @@ export interface components {
             packages_waiting: number;
             /** Vehicles */
             vehicles: number;
-            /** Household */
+            /**
+             * Household
+             * @description hanede yaşayan kişi: bugünkü kiracı ve oturanlar + bitmemiş hane üyeleri (aynı kişi bir kez sayılır; A-BB-01)
+             */
             household: number;
+        };
+        /** UnitPaymentAccountOut */
+        UnitPaymentAccountOut: {
+            account: components["schemas"]["site_yonetim__api__v1__payments__AccountOut"];
+            /**
+             * Open Total
+             * @description açık borç toplamı (mahsup edilebilir)
+             * @example 1234.56
+             */
+            open_total: string;
+            /** Open Debt Count */
+            open_debt_count: number;
+            /**
+             * Open Debts
+             * @description en eski 50 açık borç, mahsup sırasıyla; tamamı için hesabın ekstresi
+             */
+            open_debts: components["schemas"]["UnitOpenDebtOut"][];
+        };
+        /** UnitPaymentIn */
+        UnitPaymentIn: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            method: components["schemas"]["PaymentMethod"];
+            /**
+             * Reference
+             * @description boşsa referans kodu
+             */
+            reference?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Cash Account Id
+             * @description paranın girdiği kasa/banka hesabı (hesap başına giriş hareketi)
+             */
+            cash_account_id?: string | null;
+            /**
+             * Items
+             * @description hesap başına tutar — dağıtımı istemci açıkça verir (sistem sıra önermez)
+             */
+            items: components["schemas"]["UnitPaymentItemIn"][];
+        };
+        /** UnitPaymentItemIn */
+        UnitPaymentItemIn: {
+            /**
+             * Ledger Account Id
+             * Format: uuid
+             */
+            ledger_account_id: string;
+            /**
+             * Amount
+             * @description bu hesaba yazılacak tahsilat (> 0)
+             * @example 1234.56
+             */
+            amount: string;
+        };
+        /** UnitPaymentPartOut */
+        UnitPaymentPartOut: {
+            payment: components["schemas"]["PaymentOut"];
+            /**
+             * Applied
+             * @description borçlara mahsup edilen
+             * @example 1234.56
+             */
+            applied: string;
+            /**
+             * Unapplied
+             * @description avans olarak kalan
+             * @example 1234.56
+             */
+            unapplied: string;
+            /** Closed Debt Count */
+            closed_debt_count: number;
+            /**
+             * Balance
+             * @description tahsilattan sonraki bakiye
+             * @example 1234.56
+             */
+            balance: string;
+            /** Reference Code */
+            reference_code: string;
+            kind: components["schemas"]["AccountKind"];
+        };
+        /** UnitPaymentPreviewOut */
+        UnitPaymentPreviewOut: {
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Name */
+            unit_name: string;
+            /**
+             * Total Balance
+             * @description açık hesapların bakiye toplamı
+             * @example 1234.56
+             */
+            total_balance: string;
+            /**
+             * Accounts
+             * @description bölümün açık cari hesapları (malik, oturan/kiracı)
+             */
+            accounts: components["schemas"]["UnitPaymentAccountOut"][];
+        };
+        /** UnitPaymentResultOut */
+        UnitPaymentResultOut: {
+            /**
+             * Receipt Group Id
+             * Format: uuid
+             * @description makbuz grubu: `GET /payments?receipt_group_id=`
+             */
+            receipt_group_id: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Name */
+            unit_name: string;
+            /**
+             * Total
+             * @description Para: metin, 2 ondalık (TRY).
+             * @example 1234.56
+             */
+            total: string;
+            /**
+             * Parts
+             * @description hesap başına ayrı tahsilat kaydı
+             */
+            parts: components["schemas"]["UnitPaymentPartOut"][];
         };
         /** UnitRefOut */
         UnitRefOut: {
@@ -28265,6 +30349,185 @@ export interface components {
          * @enum {string}
          */
         UnitSafety: "none" | "safe" | "muster" | "help";
+        /** UnitTableIn */
+        UnitTableIn: {
+            /**
+             * Rows
+             * @description en fazla 500 satır; boş satırlar atlanır
+             */
+            rows: components["schemas"]["UnitTableRowIn"][];
+            /**
+             * Update Existing
+             * @description kayıtlı bölümleri güncelle (false: kayıtlı bölüm atlanır)
+             * @default true
+             */
+            update_existing: boolean;
+        };
+        /**
+         * UnitTablePreviewOut
+         * @description Satır numaraları tablodaki sıradır (1'den); hatalı satırlar `issues`'da.
+         */
+        UnitTablePreviewOut: {
+            /**
+             * Total Rows
+             * @description Boş olmayan veri satırı
+             */
+            total_rows: number;
+            /**
+             * Importable Count
+             * @description Hatasız satır (zaten kayıtlı olanlar dahil)
+             */
+            importable_count: number;
+            /**
+             * New Count
+             * @description Onayda oluşturulacak bölüm
+             */
+            new_count: number;
+            /**
+             * Existing Count
+             * @description Sitede zaten kayıtlı (atlanacak ya da güncellenecek)
+             */
+            existing_count: number;
+            /**
+             * Update Existing
+             * @description 'var olanı güncelle' seçili mi
+             * @default false
+             */
+            update_existing: boolean;
+            /**
+             * Update Count
+             * @description Onayda güncellenecek kayıtlı bölüm
+             * @default 0
+             */
+            update_count: number;
+            /**
+             * Unchanged Count
+             * @description Kayıtlı, değişecek bir şey yok
+             * @default 0
+             */
+            unchanged_count: number;
+            /** Error Count */
+            error_count: number;
+            /** Warning Count */
+            warning_count: number;
+            /** Rows */
+            rows: components["schemas"]["ImportRowOut"][];
+            /** Issues */
+            issues: components["schemas"]["ImportIssueOut"][];
+            /**
+             * Person Merges
+             * @description K16: tek kişide birleşecek kayıtlar (ad + telefon aynı)
+             */
+            person_merges: components["schemas"]["ImportPersonMergeOut"][];
+            /** @description Arsa payı kontrolü (C-06/C-19): paydalar ve toplam */
+            land_share?: components["schemas"]["LandShareOut"] | null;
+        };
+        /** UnitTableResultOut */
+        UnitTableResultOut: {
+            /** Created Units */
+            created_units: number;
+            /** Created People */
+            created_people: number;
+            /** Created Accounts */
+            created_accounts: number;
+            /** Created Blocks */
+            created_blocks: number;
+            /** Created Unit Types */
+            created_unit_types: number;
+            /**
+             * Skipped
+             * @description Zaten kayıtlı olduğu için atlanan bölümler (`A-5`)
+             */
+            skipped: string[];
+            /**
+             * Updated Units
+             * @description Güncellenen kayıtlı bölüm
+             * @default 0
+             */
+            updated_units: number;
+            /**
+             * Updated
+             * @description Güncellenen bölümler (`A-2`)
+             */
+            updated?: string[];
+            /**
+             * Unchanged
+             * @description Kayıtlı, değişiklik yok
+             */
+            unchanged?: string[];
+            /**
+             * Conflicts
+             * @description Malik/kiracı farklı olduğu için kişisi değiştirilmeyen bölümler
+             */
+            conflicts?: string[];
+            /**
+             * Import Id
+             * @description aktarım geçmişindeki kayıt — 7 gün içinde geri alınabilir; yazılan yoksa null
+             */
+            import_id: string | null;
+            /** Error Count */
+            error_count: number;
+            /** Rows */
+            rows: components["schemas"]["UnitTableRowResultOut"][];
+            /** Issues */
+            issues: components["schemas"]["ImportIssueOut"][];
+        };
+        /**
+         * UnitTableRowIn
+         * @description Bir tablo satırı. Değerler Excel'den yapıştırıldığı gibi (metin) gelebilir; sayılar
+         *     Excel aktarımındaki kurallarla okunur (`104,5` · `1.234` · `3,0`).
+         */
+        UnitTableRowIn: {
+            /** Block */
+            block?: string | number | null;
+            /** Number */
+            number?: string | number | null;
+            /** Floor */
+            floor?: string | number | null;
+            /** Unit Type */
+            unit_type?: string | number | null;
+            /** Gross Area */
+            gross_area?: string | number | null;
+            /** Net Area */
+            net_area?: string | number | null;
+            /** Land Share Numerator */
+            land_share_numerator?: string | number | null;
+            /** Land Share Denominator */
+            land_share_denominator?: string | number | null;
+            /**
+             * Usage
+             * @description Konut · Ticari · Depo · Otopark (ya da kod)
+             */
+            usage?: string | number | null;
+            /** Owner First Name */
+            owner_first_name?: string | number | null;
+            /** Owner Last Name */
+            owner_last_name?: string | number | null;
+            /** Owner Phone */
+            owner_phone?: string | number | null;
+            /** Owner Email */
+            owner_email?: string | number | null;
+            /** Tenant First Name */
+            tenant_first_name?: string | number | null;
+            /** Tenant Last Name */
+            tenant_last_name?: string | number | null;
+            /** Tenant Phone */
+            tenant_phone?: string | number | null;
+            /** Tenant Email */
+            tenant_email?: string | number | null;
+        };
+        /** UnitTableRowResultOut */
+        UnitTableRowResultOut: {
+            /** Row Number */
+            row_number: number;
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Action
+             * @description create · update · unchanged · skip · error (hatalı satır yazılmadı)
+             */
+            action: ("create" | "update" | "unchanged" | "skip") | "error";
+        };
         /** UnitTypeIn */
         UnitTypeIn: {
             /** Name */
@@ -28504,6 +30767,22 @@ export interface components {
         };
         /** VehiclePatch */
         VehiclePatch: {
+            /**
+             * Plate
+             * @description A-AR-01: plaka düzeltme
+             */
+            plate?: string | null;
+            /**
+             * Owner Person Id
+             * @description bölümün malik/kiracı/oturanı (A-AR-02); null: sistem kiracı/oturan/malik sırasıyla atar
+             */
+            owner_person_id?: string | null;
+            /**
+             * Force
+             * @description yeni plaka başka bölümde etkinse yine de
+             * @default false
+             */
+            force: boolean;
             /** Brand Model */
             brand_model?: string | null;
             /** Color */
@@ -28531,6 +30810,16 @@ export interface components {
          * @enum {string}
          */
         VehicleStatus: "active" | "pending" | "inactive";
+        /** VendorCategoryOut */
+        VendorCategoryOut: {
+            /** Name */
+            name: string;
+            /**
+             * Count
+             * @description bu kategorideki tedarikçi sayısı
+             */
+            count: number;
+        };
         /** VendorIn */
         VendorIn: {
             /** Name */
@@ -29461,6 +31750,12 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** Written[CustomerMeetingOut] */
+        Written_CustomerMeetingOut_: {
+            data: components["schemas"]["CustomerMeetingOut"];
+            /** Message */
+            message: string;
+        };
         /** Written[CustomerOut] */
         Written_CustomerOut_: {
             data: components["schemas"]["CustomerOut"];
@@ -29858,6 +32153,12 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** Written[PartyReinstated] */
+        Written_PartyReinstated_: {
+            data: components["schemas"]["PartyReinstated"];
+            /** Message */
+            message: string;
+        };
         /** Written[PatrolPlanOut] */
         Written_PatrolPlanOut_: {
             data: components["schemas"]["PatrolPlanOut"];
@@ -29915,6 +32216,18 @@ export interface components {
         /** Written[PhoneChangedOut] */
         Written_PhoneChangedOut_: {
             data: components["schemas"]["PhoneChangedOut"];
+            /** Message */
+            message: string;
+        };
+        /** Written[PlatformUserCreatedOut] */
+        Written_PlatformUserCreatedOut_: {
+            data: components["schemas"]["PlatformUserCreatedOut"];
+            /** Message */
+            message: string;
+        };
+        /** Written[PlatformUserOut] */
+        Written_PlatformUserOut_: {
+            data: components["schemas"]["PlatformUserOut"];
             /** Message */
             message: string;
         };
@@ -30188,9 +32501,27 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** Written[SiteContractOut] */
+        Written_SiteContractOut_: {
+            data: components["schemas"]["SiteContractOut"];
+            /** Message */
+            message: string;
+        };
         /** Written[SiteCreatedOut] */
         Written_SiteCreatedOut_: {
             data: components["schemas"]["SiteCreatedOut"];
+            /** Message */
+            message: string;
+        };
+        /** Written[SiteDeletedOut] */
+        Written_SiteDeletedOut_: {
+            data: components["schemas"]["SiteDeletedOut"];
+            /** Message */
+            message: string;
+        };
+        /** Written[SiteLifecycleOut] */
+        Written_SiteLifecycleOut_: {
+            data: components["schemas"]["SiteLifecycleOut"];
             /** Message */
             message: string;
         };
@@ -30305,6 +32636,18 @@ export interface components {
         /** Written[UnitDetail] */
         Written_UnitDetail_: {
             data: components["schemas"]["UnitDetail"];
+            /** Message */
+            message: string;
+        };
+        /** Written[UnitPaymentResultOut] */
+        Written_UnitPaymentResultOut_: {
+            data: components["schemas"]["UnitPaymentResultOut"];
+            /** Message */
+            message: string;
+        };
+        /** Written[UnitTableResultOut] */
+        Written_UnitTableResultOut_: {
+            data: components["schemas"]["UnitTableResultOut"];
             /** Message */
             message: string;
         };
@@ -30484,6 +32827,22 @@ export interface components {
              */
             due_date: string;
             /**
+             * Due Date Shifted
+             * @description C-11: varsayılan son ödeme bugünden önceye düştüğü için vade günü kuralıyla ileri alındı (kaydederken aynı tarih kullanılır)
+             * @default false
+             */
+            due_date_shifted: boolean;
+            /**
+             * Default Due Date
+             * @description ileri alındıysa asıl (geçmişte kalan) varsayılan tarih
+             */
+            default_due_date?: string | null;
+            /**
+             * Due Date Note
+             * @description ileri alındıysa açıklama
+             */
+            due_date_note?: string | null;
+            /**
              * Already Charged
              * @description bu dönemin geçerli koşusu var; kaydetmek 409 döner
              */
@@ -30590,6 +32949,26 @@ export interface components {
             entries: components["schemas"]["Page_EntryOut_"];
             /** @description son tahakkukun kalem dökümü */
             last_charge: components["schemas"]["LastChargeOut"] | null;
+            /**
+             * Pending Refund
+             * @description onay bekleyen iade toplamı (A-FN-01); bakiyeye henüz yansımadı
+             * @default 0.00
+             * @example 1234.56
+             */
+            pending_refund: string;
+            /**
+             * Refundable
+             * @description şimdi iade edilebilir tutar: alacak − onay bekleyen iade (en az 0)
+             * @default 0.00
+             * @example 1234.56
+             */
+            refundable: string;
+            /**
+             * Pending Approval Count
+             * @description hesaba bağlı bekleyen onay sayısı (`…/pending-approvals`); yalnız `finance.read` sahibine, sakine 0
+             * @default 0
+             */
+            pending_approval_count: number;
         };
         /** PlanRef */
         site_yonetim__api__v1__reports__PlanRef: {
@@ -32277,6 +34656,37 @@ export interface operations {
             };
         };
     };
+    customer_detail_api_v1_platform_customers__organization_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_customer_api_v1_platform_customers__organization_id__patch: {
         parameters: {
             query?: never;
@@ -32415,10 +34825,543 @@ export interface operations {
             };
         };
     };
+    deactivation_check_api_v1_platform_sites__site_id__deactivation_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeactivationPrecheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_api_v1_platform_sites__site_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteDeactivateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_SiteLifecycleOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_api_v1_platform_sites__site_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteActivateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_SiteLifecycleOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_site_api_v1_platform_sites__site_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_SiteDeletedOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_roles_api_v1_platform_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRoleOut"][];
+                };
+            };
+        };
+    };
+    list_users_api_v1_platform_users_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PlatformUserOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_user_api_v1_platform_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformUserIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_PlatformUserCreatedOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_platform_users__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformUserPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_PlatformUserOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_invitation_api_v1_platform_users__user_id__resend_invitation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_MemberInvitationOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_site_api_v1_platform_users__user_id__sites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteAssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_PlatformUserOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unassign_site_api_v1_platform_users__user_id__sites__site_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_PlatformUserOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_contract_api_v1_platform_sites__site_id__contract_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteContractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_SiteContractOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    expiring_contracts_api_v1_platform_contracts_expiring_get: {
+        parameters: {
+            query?: {
+                /** @description eşik (gün), varsayılan 30 */
+                days?: number;
+                /** @description true: süresi geçmiş sözleşmeler de */
+                include_expired?: boolean;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpiringContractPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_meetings_api_v1_platform_customers__organization_id__meetings_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CustomerMeetingOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_meeting_api_v1_platform_customers__organization_id__meetings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerMeetingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_CustomerMeetingOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    meeting_calendar_api_v1_platform_meetings_calendar_get: {
+        parameters: {
+            query?: {
+                /** @description boş: geciken görüşmeler dahil */
+                from?: string | null;
+                to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CalendarItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     platform_tickets_api_v1_platform_support_tickets_get: {
         parameters: {
             query?: {
                 status?: components["schemas"]["TicketStatus"] | null;
+                /** @description tür süzgeci (A-DS-01) */
+                kind?: components["schemas"]["TicketKind"] | null;
+                /** @description true: yalnız bana atanmış biletler */
+                mine?: boolean;
                 page?: number;
                 page_size?: number;
             };
@@ -32460,6 +35403,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SupportReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_SupportTicketOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_ticket_api_v1_platform_support_tickets__ticket_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketAssignIn"];
             };
         };
         responses: {
@@ -32788,6 +35766,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components["schemas"]["TicketStatus"] | null;
+                /** @description tür süzgeci (A-DS-01) */
+                kind?: components["schemas"]["TicketKind"] | null;
                 page?: number;
                 page_size?: number;
             };
@@ -34551,6 +37531,45 @@ export interface operations {
             };
         };
     };
+    my_gate_logs_api_v1_sites__slug__resident_gate_logs_get: {
+        parameters: {
+            query?: {
+                /** @description boş: bütün bölümlerim */
+                unit_id?: string | null;
+                direction?: components["schemas"]["GateDirection"] | null;
+                from?: string | null;
+                to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MyGateLogOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_violations_api_v1_sites__slug__parking_violations_get: {
         parameters: {
             query?: {
@@ -35562,6 +38581,8 @@ export interface operations {
                 q?: string | null;
                 block_id?: string | null;
                 is_active?: boolean | null;
+                /** @description residential · commercial · storage · parking */
+                usage?: components["schemas"]["UnitUsage"] | null;
                 page?: number;
                 page_size?: number;
             };
@@ -35767,6 +38788,38 @@ export interface operations {
             };
         };
     };
+    person_detail_api_v1_sites__slug__people__person_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_person_api_v1_sites__slug__people__person_id__patch: {
         parameters: {
             query?: never;
@@ -35863,6 +38916,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Written_PartyOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reinstate_party_api_v1_sites__slug__units__unit_id__parties__party_id__reinstate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+                party_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PartyReinstateIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_PartyReinstated_"];
                 };
             };
             /** @description Validation Error */
@@ -37081,6 +40171,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BudgetPlanDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_sites__slug__budget_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_BudgetPlanDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_plan_api_v1_sites__slug__budget_plans__plan_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanRejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_BudgetPlanDetail_"];
+                };
+            };
+            /** @description Kesinleşmiş / zaten reddedilmiş / onay bekliyor */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revise_plan_api_v1_sites__slug__budget_plans__plan_id__revise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanReviseIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_BudgetPlanDetail_"];
+                };
+            };
+            /** @description Taslak / tebliğ edilmiş / yerini yenisine bırakmış / zaten revize edilmiş */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -39234,6 +42446,76 @@ export interface operations {
             };
         };
     };
+    preview_table_api_v1_sites__slug__units_table_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitTableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitTablePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_table_api_v1_sites__slug__units_table_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitTableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_UnitTableResultOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_imports_api_v1_sites__slug__imports_get: {
         parameters: {
             query?: {
@@ -39540,6 +42822,38 @@ export interface operations {
             };
         };
     };
+    account_statement_pdf_api_v1_sites__slug__accounts__account_id__statement_export_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_debtors_api_v1_sites__slug__debtors_get: {
         parameters: {
             query?: {
@@ -39581,6 +42895,8 @@ export interface operations {
                 account_id?: string | null;
                 from?: string | null;
                 to?: string | null;
+                /** @description bölüm bazında tek tahsilatın grubu (C-21) */
+                receipt_group_id?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -39637,6 +42953,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Written_PaymentResultOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unit_payment_preview_api_v1_sites__slug__units__unit_id__payment_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitPaymentPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_unit_payment_api_v1_sites__slug__units__unit_id__payments_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Aynı işlemin tekrarında çift kayıt olmasın diye istemcinin ürettiği anahtar (ör. UUID). 24 saat geçerli. */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                unit_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitPaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_UnitPaymentResultOut_"];
                 };
             };
             /** @description Validation Error */
@@ -39895,6 +43282,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_pending_approvals_api_v1_sites__slug__accounts__account_id__pending_approvals_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RequestListItem_"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -42206,7 +45628,12 @@ export interface operations {
     };
     my_reservations_api_v1_sites__slug__resident_reservations_get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description upcoming: bugün ya da sonrası, bekleyen/onaylı/giriş yapılmış · past: diğerleri (geçmiş, iptal, ret, gelmedi) · boş: hepsi */
+                period?: ("upcoming" | "past") | null;
+            };
             header?: never;
             path: {
                 slug: string;
@@ -43544,6 +46971,42 @@ export interface operations {
             };
         };
     };
+    update_account_api_v1_sites__slug__cash_accounts__account_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashAccountPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Written_CashAccountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     account_statement_api_v1_sites__slug__cash_accounts__account_id__statement_get: {
         parameters: {
             query?: {
@@ -43868,11 +47331,21 @@ export interface operations {
     list_expenses_api_v1_sites__slug__expenses_get: {
         parameters: {
             query?: {
-                year?: number | null;
-                category_id?: string | null;
                 paid?: "all" | "paid" | "unpaid";
                 page?: number;
                 page_size?: number;
+                year?: number | null;
+                /** @description 1–12; `year` ile */
+                month?: number | null;
+                /** @description belge tarihi ≥ */
+                date_from?: string | null;
+                /** @description belge tarihi ≤ */
+                date_to?: string | null;
+                category_id?: string | null;
+                /** @description tedarikçi kartı */
+                vendor_id?: string | null;
+                /** @description sözleşme */
+                contract_id?: string | null;
             };
             header?: never;
             path: {
@@ -43940,12 +47413,58 @@ export interface operations {
             };
         };
     };
+    month_summary_api_v1_sites__slug__expenses_month_summary_get: {
+        parameters: {
+            query?: {
+                /** @description boşsa bu yıl */
+                year?: number | null;
+                /** @description boşsa bu ay */
+                month?: number | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseMonthSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_expenses_api_v1_sites__slug__expenses_export_xlsx_get: {
         parameters: {
             query?: {
-                year?: number | null;
-                category_id?: string | null;
                 paid?: "all" | "paid" | "unpaid";
+                year?: number | null;
+                /** @description 1–12; `year` ile */
+                month?: number | null;
+                /** @description belge tarihi ≥ */
+                date_from?: string | null;
+                /** @description belge tarihi ≤ */
+                date_to?: string | null;
+                category_id?: string | null;
+                /** @description tedarikçi kartı */
+                vendor_id?: string | null;
+                /** @description sözleşme */
+                contract_id?: string | null;
             };
             header?: never;
             path: {
@@ -45427,6 +48946,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Written_PermitOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_package_history_api_v1_sites__slug__resident_packages_history_get: {
+        parameters: {
+            query?: {
+                /** @description boş: hepsi */
+                status?: components["schemas"]["PackageStatus"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MyPackageHistoryOut_"];
                 };
             };
             /** @description Validation Error */
@@ -47723,6 +51278,8 @@ export interface operations {
             query?: {
                 /** @description true → arşiv */
                 archived?: boolean;
+                /** @description tedarikçi kartına bağlı */
+                vendor_id?: string | null;
             };
             header?: never;
             path: {
@@ -48542,12 +52099,45 @@ export interface operations {
             };
         };
     };
+    vendor_categories_api_v1_sites__slug__vendors_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCategoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_vendors_api_v1_sites__slug__vendors_get: {
         parameters: {
             query?: {
-                /** @description unvan ya da vergi no */
+                /** @description unvan ya da vergi no; Türkçe harf duyarsız, adı bununla başlayan önce */
                 q?: string | null;
                 status?: components["schemas"]["VendorStatus"] | null;
+                /** @description kategori (harf duyarsız tam eşleşme) */
+                category?: string | null;
                 page?: number;
                 page_size?: number;
             };
