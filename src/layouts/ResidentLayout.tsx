@@ -4,6 +4,7 @@ import { ArrowLeft, FileBarChart, Home, Megaphone, Wallet, Wrench } from "lucide
 import { useAuth } from "../auth/AuthContext";
 import { NotificationBell } from "../components/NotificationBell";
 import { ErrorState, Loading } from "../components/ui";
+import { InactiveSiteBanner } from "../components/InactiveSiteBanner";
 import { makeSiteCtx, SiteContext } from "../site/SiteContext";
 import { useSiteQuery } from "./guards";
 
@@ -47,6 +48,7 @@ export function ResidentLayout() {
           </div>
         </header>
         <main id="main" className="r-body" tabIndex={-1}>
+          <InactiveSiteBanner site={ctx.site} />
           <Outlet />
         </main>
       </div>

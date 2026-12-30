@@ -126,7 +126,7 @@ function UnitsImport() {
             {fileErr && <span className="field__error" role="alert">{fileErr}</span>}
           </div>
           <label className="check"><input type="checkbox" checked={update} onChange={(e) => { setUpdate(e.target.checked); upload.reset(); }} /><span>Var olan bölümleri güncelle</span></label>
-          <p className="small muted mb-0">{update ? "Dosyadaki dolu hücreler kayıtlı bölüme yazılır; boş hücre kayıtlı bilgiyi silmez. Kayıtlı malik ya da kiracı başka biriyse kişi değiştirilmez." : "Kapalıyken sitede kayıtlı bölümler değiştirilmez, atlanır."}</p>
+          <p className="small muted mb-0">{update ? "Dosyadaki dolu hücreler kayıtlı bölüme yazılır; boş hücre kayıtlı bilgiyi silmez. Malik adı ve soyadı her satırda yazılı olmalı. Kayıtlı malik ya da kiracı başka biriyse kişi değiştirilmez." : "Kapalıyken sitede kayıtlı bölümler değiştirilmez, atlanır."}</p>
         </div>
         <div className="card__foot"><SubmitButton busy={upload.isPending} className="btn" disabled={!file}>Önizle</SubmitButton></div>
       </form>

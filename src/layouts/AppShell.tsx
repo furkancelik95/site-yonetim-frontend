@@ -73,6 +73,7 @@ import { useAuth, useMe } from "../auth/AuthContext";
 import { useMeGet } from "../api/hooks";
 import type { Schemas } from "../api/types";
 import { SupportSessionBanner } from "../pages/site/SupportPages";
+import { InactiveSiteBanner } from "../components/InactiveSiteBanner";
 import { NotificationBell } from "../components/NotificationBell";
 import { QuickSearch } from "../components/QuickSearch";
 import { Avatar } from "../components/ui";
@@ -441,6 +442,7 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
           </header>
           <main id="main" className="page" tabIndex={-1}>
             {siteCtx && <SupportSessionBanner />}
+            {siteCtx && <InactiveSiteBanner site={siteCtx.site} />}
             {children}
           </main>
         </div>

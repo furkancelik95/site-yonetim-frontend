@@ -110,6 +110,9 @@ export function FormError({ error }: { error: unknown }) {
   if (error instanceof ApiError && error.code === "no_eligible_approver") {
     return <Alert tone="danger" title="İşlem onaya gönderilemedi: onaylayacak kimse yok">{error.message}</Alert>;
   }
+  if (error instanceof ApiError && error.code === "site_inactive") {
+    return <Alert tone="warn" title="Site pasif">{error.message}</Alert>;
+  }
   if (error instanceof ApiError && error.code === "read_only") {
     return (
       <Alert tone="warn" title="Salt okunur görünüm">
