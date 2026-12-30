@@ -30,11 +30,13 @@ export async function getTicketSummary(path: string): Promise<TicketSummary> {
 }
 
 /** Servis isteği 82–84'teki şekiller. */
-export interface Ticket { id: string; number: string; site_slug: string; site_name: string; category: string; priority: string; title: string; context: { path: string; app_version: string; user_agent: string; correlation_id: string }; status: string; messages: { by: string; side: string; body: string; at: string }[]; created_by: string; created_at: string; first_response_at: string | null; resolved_at: string | null; sla: { first_due: string; resolve_due: string; first_breached: boolean; resolve_breached: boolean; /** ilk yanıt ya da çözüm hedefi aşıldı — tek tanım */ breached: boolean } }
+export interface Ticket { id: string; number: string; kind: string; kind_label: string; assigned_to_id: string | null; assigned_to_name: string | null; site_slug: string; site_name: string; category: string; priority: string; title: string; context: { path: string; app_version: string; user_agent: string; correlation_id: string }; status: string; messages: { by: string; side: string; body: string; at: string }[]; created_by: string; created_at: string; first_response_at: string | null; resolved_at: string | null; sla: { first_due: string; resolve_due: string; first_breached: boolean; resolve_breached: boolean; /** ilk yanıt ya da çözüm hedefi aşıldı — tek tanım */ breached: boolean } }
 export interface Article { id: string; title: string; body: string; audience: string; screens: string[]; helpful: number; not_helpful: number; updated_at: string; updated_by: string }
 export interface Session { id: string; site_slug: string; site_name: string; reason: string; hours: number; requested_by: string; requested_at: string; status: string; decided_by: string | null; decided_at: string | null; ends_at: string | null; reject_reason: string | null }
 
 export const T_CAT: Record<string, string> = { login: "Giriş", payment: "Ödeme", finance: "Finans hesabı", import: "Veri aktarımı", security: "Güvenlik modu", other: "Diğer" };
+/** Bilet türü (A-DS-01): hangi ekibin baktığını belirler; kategori (konu) ayrıdır. */
+export const T_KIND: Record<string, string> = { software: "Yazılım", process: "Süreç desteği", other: "Diğer" };
 export const T_PRI: Record<string, [string, "danger" | "warn" | "muted"]> = { critical: ["Kritik", "danger"], high: ["Yüksek", "warn"], normal: ["Normal", "muted"] };
 export const T_ST: Record<string, [string, "info" | "warn" | "ok" | "muted"]> = { open: ["Açık", "info"], answered: ["Yanıtlandı", "warn"], waiting_customer: ["Yanıtınız bekleniyor", "warn"], resolved: ["Çözüldü", "ok"], closed: ["Kapandı", "muted"] };
 /** Platform destek ekibinin bakışı: "bekleniyor" müşterinin yanıtıdır. */
@@ -86,8 +88,8 @@ function Tickets() {
   const location = useLocation();
   const [s] = useUrlState({ ekran: "" });
   const q = useSiteItems<Ticket>("/support-tickets");
-  const [f, setF] = useState({ title: "", body: "", category: "other", priority: "normal" });
-  const m = useSiteMutation<Record<string, unknown>, Ticket>("POST", "/support-tickets", { onSuccess: () => setF({ title: "", body: "", category: "other", priority: "normal" }) });
+  const [f, setF] = useState({ title: "", body: "", category: "other", priority: "normal", kind: "process" });
+  const m = useSiteMutation<Record<string, unknown>, Ticket>("POST", "/support-tickets", { onSuccess: () => setF({ title: "", body: "", category: "other", priority: "normal", kind: "process" }) });
   // Bağlam: ?ekran= ya da menüden gelinen sayfa (AppShell Destek bağlantısı state.from taşır); yoksa bu sayfa
   const from = (location.state as { from?: string } | null)?.from;
   const ctx = { path: s.ekran || from || location.pathname, app_version: "web", user_agent: navigator.userAgent };
@@ -97,7 +99,8 @@ function Tickets() {
         <div className="card__head"><span className="card__icon"><LifeBuoy aria-hidden="true" /></span><span className="card__title">Yeni destek bileti</span></div>
         <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
           <FormError error={m.error} />
-          <div className="grid grid--2">
+          <div className="grid grid--kpi">
+            <Field label="Tür" hint="Bilete hangi ekibin bakacağını belirler" error={fieldError(m.error, "kind")}>{(p) => <select {...p} className="field__input" value={f.kind} onChange={(e) => setF((x) => ({ ...x, kind: e.target.value }))}><option value="process">Süreç desteği (kullanım, iş akışı)</option><option value="software">Yazılım (hata, yeni özellik)</option><option value="other">Diğer</option></select>}</Field>
             <Field label="Kategori" error={fieldError(m.error, "category")}>{(p) => <select {...p} className="field__input" value={f.category} onChange={(e) => setF((x) => ({ ...x, category: e.target.value }))}>{Object.entries(T_CAT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}</Field>
             <Field label="Öncelik" hint="Kritik: tahsilat/giriş tamamen duruyor" error={fieldError(m.error, "priority")}>{(p) => <select {...p} className="field__input" value={f.priority} onChange={(e) => setF((x) => ({ ...x, priority: e.target.value }))}>{Object.entries(T_PRI).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>}</Field>
           </div>
@@ -118,7 +121,7 @@ function TicketCard({ t }: { t: Ticket }) {
   const close = useSiteMutation<Record<string, never>, Ticket>("POST", `/support-tickets/${t.id}/close`);
   return (
     <details className="card" open={t.status === "waiting_customer" || t.status === "resolved"}>
-      <summary className="card__head" style={{ cursor: "pointer" }}><span className="card__title">{t.number} · {t.title}</span><span className="card__meta">{T_CAT[t.category]}</span><span className="ml-auto row" style={{ gap: 4 }}><Badge tone={T_PRI[t.priority]![1]}>{T_PRI[t.priority]![0]}</Badge><Badge tone={T_ST[t.status]![1]}>{T_ST[t.status]![0]}</Badge></span></summary>
+      <summary className="card__head" style={{ cursor: "pointer" }}><span className="card__title">{t.number} · {t.title}</span><span className="card__meta">{T_KIND[t.kind] ?? t.kind_label} · {T_CAT[t.category]}</span><span className="ml-auto row" style={{ gap: 4 }}><Badge tone={T_PRI[t.priority]![1]}>{T_PRI[t.priority]![0]}</Badge><Badge tone={T_ST[t.status]![1]}>{T_ST[t.status]![0]}</Badge></span></summary>
       <div className="card__body stack" style={{ gap: "var(--s-2)" }}>
         {t.messages.map((x, i) => <div key={i} className={`msg${x.side === "support" ? " msg--support" : ""}`}><strong>{x.by}</strong> · {formatDateTime(x.at)}<div className="msg__body">{x.body}</div></div>)}
         <div className="xs muted">Bağlam: {t.context.path} · {t.context.correlation_id}</div>

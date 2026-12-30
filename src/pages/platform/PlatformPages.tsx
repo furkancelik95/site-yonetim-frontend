@@ -10,6 +10,9 @@ import { Alert, Avatar, Badge, ConfirmButton, Empty, ErrorState, Field, FormErro
 import { formatInt, slugPreview } from "../../lib/format";
 import { IL_ILCE, ILLER } from "../../lib/ilIlce";
 import { moduleName, propertyKind } from "../../lib/labels";
+import { InvitationNotice } from "../../components/InvitationNotice";
+import { PP, usePlatformCan } from "../../site/platformAccess";
+import { SiteLifecycleActions, SiteStatus } from "./SiteLifecycle";
 
 type Overview = Schemas["OverviewOut"];
 type Plan = Schemas["PlanOut"];
@@ -20,7 +23,7 @@ type SiteOut = Schemas["SiteOut"];
 const usePlans = (scope?: "site" | "organization") =>
   useQuery({ queryKey: ["platform", "plans", scope ?? "all"], queryFn: () => get<Page<Plan>>("/platform/plans", { page_size: 100, scope }) });
 
-/** Müşteri adını düzenle (PATCH /platform/customers/{id}). Pasife alma / silme ayrı kapsam. */
+/** Müşteri adını düzenle (PATCH /platform/customers/{id}). */
 function EditCustomerButton({ c }: { c: Schemas["CustomerUsageOut"] }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -38,17 +41,13 @@ function EditCustomerButton({ c }: { c: Schemas["CustomerUsageOut"] }) {
   );
 }
 
-/** Site adı ve adresini düzenle (PATCH /platform/sites/{id}). Genel bakış adres bilgisi döndürmez: boş alan değişmez. */
+/** Site adı ve adresini düzenle (PATCH /platform/sites/{id}); form kayıtlı değerlerle açılır (C-16). */
 function EditSiteButton({ s }: { s: Schemas["SiteUsageOut"] }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const [f, setF] = useState({ name: s.name, city: "", district: "", address: "" });
+  const [f, setF] = useState({ name: s.name, city: s.city ?? "", district: s.district ?? "", address: s.address ?? "" });
   const m = useMutation({
-    mutationFn: () => {
-      const body: Record<string, string> = { name: f.name.trim() };
-      for (const k of ["city", "district", "address"] as const) if (f[k].trim()) body[k] = f[k].trim();
-      return api<Written<SiteOut>>("PATCH", `/platform/sites/${s.id}`, { body });
-    },
+    mutationFn: () => api<Written<SiteOut>>("PATCH", `/platform/sites/${s.id}`, { body: { name: f.name.trim(), city: f.city || null, district: f.district || null, address: f.address.trim() || null } }),
     onSuccess: (r) => { toast(r.message); qc.invalidateQueries({ queryKey: ["platform"] }); },
   });
   const up = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -58,9 +57,9 @@ function EditSiteButton({ s }: { s: Schemas["SiteUsageOut"] }) {
         <div className="stack" style={{ gap: "var(--s-3)" }}>
           <Field label="Site adı" required error={fieldError(m.error, "name")}>{(p) => <input {...p} className="field__input" maxLength={120} value={f.name} onChange={up("name")} />}</Field>
           <div className="grid grid--2">
-            <CityDistrict city={f.city} district={f.district} onChange={(c, d) => setF((x) => ({ ...x, city: c, district: d }))} cityError={fieldError(m.error, "city")} districtError={fieldError(m.error, "district")} emptyLabel="Değiştirme" />
+            <CityDistrict city={f.city} district={f.district} onChange={(c, d) => setF((x) => ({ ...x, city: c, district: d }))} cityError={fieldError(m.error, "city")} districtError={fieldError(m.error, "district")} />
           </div>
-          <Field label="Açık adres" hint="Boş bıraktığınız alan değişmez. Adres kısaltması (/s/…) değiştirilemez." error={fieldError(m.error, "address")}>{(p) => <textarea {...p} className="field__input" rows={2} value={f.address} onChange={up("address")} />}</Field>
+          <Field label="Açık adres" hint="Adres kısaltması (/s/…) değiştirilemez." error={fieldError(m.error, "address")}>{(p) => <textarea {...p} className="field__input" rows={2} value={f.address} onChange={up("address")} />}</Field>
         </div>
       }
       onConfirm={() => { if (f.name.trim().length < 2) throw new Error("Site adını yazın."); return m.mutateAsync(); }}>
@@ -72,6 +71,8 @@ function EditSiteButton({ s }: { s: Schemas["SiteUsageOut"] }) {
 export function PlatformOverviewPage() {
   const qc = useQueryClient();
   const toast = useToast();
+  const can = usePlatformCan();
+  const manage = can(PP.customersManage);
   // Uç tek `page` parametresiyle iki listeyi (müşteri, site) birlikte sayfalar
   const [page, setPage] = useState(1);
   const q = useQuery({
@@ -92,7 +93,7 @@ export function PlatformOverviewPage() {
       <PageHead
         title="Genel bakış"
         subtitle="Yalnız kullanım ölçüsü görünür; sitelerin finans ve kişi verisi platform paneline açık değildir."
-        actions={<><Link className="btn" to="musteri-ekle">Müşteri ekle</Link><Link className="btn btn--primary" to="site-ac">Site aç</Link></>}
+        actions={manage && <><Link className="btn" to="musteri-ekle">Müşteri ekle</Link><Link className="btn btn--primary" to="site-ac">Site aç</Link></>}
       />
       {q.isPending ? <Loading /> : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         <>
@@ -120,12 +121,12 @@ export function PlatformOverviewPage() {
                     <tbody>
                       {q.data.customers.items.map((c) => (
                         <tr key={c.id}>
-                          <td><div className="cell-person"><Avatar name={c.name} size="sm" soft /><div className="cell-main">{c.name}</div></div></td>
+                          <td><div className="cell-person"><Avatar name={c.name} size="sm" soft /><div className="cell-main">{can(PP.customersRead) ? <Link to={`musteriler/${c.id}`}>{c.name}</Link> : c.name}</div></div></td>
                           <td>{c.plan_name ? <Badge tone="info">{c.plan_name}</Badge> : <span className="subtle">—</span>}</td>
                           <td className="right num">{c.site_count}</td>
                           <td className="right num">{formatInt(c.units)}</td>
                           {/* td.right değil: <dialog> hücrenin sağa hizasını miras alır */}
-                          <td><div className="row" style={{ justifyContent: "flex-end" }}><EditCustomerButton c={c} /></div></td>
+                          <td><div className="row" style={{ justifyContent: "flex-end" }}>{manage && <EditCustomerButton c={c} />}</div></td>
                         </tr>
                       ))}
                     </tbody>
@@ -161,16 +162,17 @@ export function PlatformOverviewPage() {
               <div className="table-wrap">
                 <table className="data">
                   <caption className="visually-hidden">Siteler ve kullanım</caption>
-                  <thead><tr><th scope="col">Site</th><th scope="col">Müşteri</th><th scope="col" className="right">Bölüm / tavan</th><th scope="col">Plan</th><th scope="col"><span className="visually-hidden">İşlem</span></th></tr></thead>
+                  <thead><tr><th scope="col">Site</th><th scope="col">Müşteri</th><th scope="col" className="right">Bölüm / tavan</th><th scope="col">Durum</th><th scope="col">Plan</th><th scope="col"><span className="visually-hidden">İşlem</span></th></tr></thead>
                   <tbody>
                     {q.data.sites.items.map((s) => (
                       <tr key={s.id} className={s.over_cap ? "is-overdue" : undefined}>
-                        <td><div className="cell-person"><IconChip tone={s.over_cap ? "danger" : undefined}><Building2 /></IconChip><div><div className="cell-main">{s.name}</div><div className="cell-sub mono">{s.slug}</div></div></div></td>
+                        <td><div className="cell-person"><IconChip tone={s.over_cap ? "danger" : undefined}><Building2 /></IconChip><div><div className="cell-main">{s.name}</div><div className="cell-sub"><span className="mono">{s.slug}</span>{(s.city || s.district) && ` · ${[s.district, s.city].filter(Boolean).join(" / ")}`}</div></div></div></td>
                         <td className="small">{s.organization_name ?? "—"}</td>
                         <td className="right num">{formatInt(s.units)} / {s.max_units ?? "∞"} {s.over_cap && <Badge tone="danger">Aşıldı</Badge>}</td>
+                        <td className="small"><SiteStatus s={s} /></td>
                         <td>
                           {/* Plan değişikliği birim sınırını ve ücreti etkiler: seçim önce taslak, onayla kaydedilir */}
-                          {(() => {
+                          {!manage ? (s.plan_name ?? "—") : (() => {
                             const current = plans.data?.items.find((p) => p.name === s.plan_name)?.id ?? "";
                             const draft = planDraft[s.id] ?? current;
                             const target = plans.data?.items.find((p) => p.id === draft);
@@ -199,7 +201,7 @@ export function PlatformOverviewPage() {
                             );
                           })()}
                         </td>
-                        <td><div className="row" style={{ justifyContent: "flex-end" }}><EditSiteButton s={s} /></div></td>
+                        <td><div className="row" style={{ justifyContent: "flex-end" }}>{can(PP.admin) && <><EditSiteButton s={s} /><SiteLifecycleActions s={s} /></>}</div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -215,7 +217,7 @@ export function PlatformOverviewPage() {
   );
 }
 
-/** Plan karşılaştırma (A-PY-04): planlar arasındaki fark bölüm sınırı, depolama ve açık modüllerdir. */
+/** Plan karşılaştırma (A-PY-04): planlar arasındaki fark bölüm sınırı, depolama, destek seviyesi ve açık modüllerdir. */
 function PlanCompare() {
   const plans = usePlans();
   const items = plans.data?.items ?? [];
@@ -240,6 +242,7 @@ function PlanCompare() {
               <tbody>
                 <tr><th scope="row">Bağımsız bölüm sınırı</th>{items.map((p) => <td key={p.id} className="center num">{p.max_units != null ? formatInt(p.max_units) : "Sınırsız"}</td>)}</tr>
                 <tr><th scope="row">Depolama</th>{items.map((p) => <td key={p.id} className="center num">{p.max_storage_mb != null ? `${formatInt(p.max_storage_mb)} MB` : "Sınırsız"}</td>)}</tr>
+                <tr><th scope="row">Destek seviyesi</th>{items.map((p) => <td key={p.id} className="center small">{p.support_tier_label}</td>)}</tr>
                 {modules.map((m) => <tr key={m}><th scope="row" className="small">{moduleName(m)}</th>{items.map((p) => <td key={p.id} className="center">{p.allowed_modules.includes(m) ? yes : no}</td>)}</tr>)}
               </tbody>
             </table>
@@ -336,7 +339,13 @@ export function NewSitePage() {
   const qc = useQueryClient();
   const preset = new URLSearchParams(window.location.search).get("musteri") ?? "";
   const customers = useQuery({ queryKey: ["platform", "overview", "customers"], queryFn: () => get<Overview>("/platform/overview", { page_size: 200 }) });
-  const [f, setF] = useState({ name: "", slug: "", plan_id: "", organization_id: preset, property_kind: "residential", city: "", district: "", address: "", bank_name: "", iban: "" });
+  const [f, setF] = useState({ name: "", slug: "", plan_id: "", organization_id: preset, property_kind: "residential", city: "", district: "", address: "", bank_name: "", iban: "", manager_name: "", manager_email: "" });
+  // null: planın izin verdiği bütün modüller açılır (varsayılan)
+  const [modules, setModules] = useState<string[] | null>(null);
+  const plans = usePlans("site");
+  const allowed = plans.data?.items.find((p) => p.id === f.plan_id)?.allowed_modules ?? [];
+  const chosen = modules ?? allowed;
+  const managerHalf = !!f.manager_name.trim() !== !!f.manager_email.trim();
   const m = useMutation({
     mutationFn: (body: Record<string, unknown>) => api<Written<Schemas["SiteCreatedOut"]>>("POST", "/platform/sites", { body }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["platform"] }),
@@ -355,7 +364,9 @@ export function NewSitePage() {
       district: f.district.trim() || null,
       address: f.address.trim() || null,
       bank_name: f.bank_name.trim() || null,
-      iban: f.iban.replace(/\s/g, "").toLocaleUpperCase("tr-TR") || null,
+      iban: f.iban.replace(/\s/g, "").toUpperCase() || null,
+      modules,
+      manager: f.manager_email.trim() ? { full_name: f.manager_name.trim(), email: f.manager_email.trim().toLowerCase() } : null,
     });
   }
 
@@ -371,9 +382,11 @@ export function NewSitePage() {
             <div className="kv"><span className="kv__k">Adres</span><span className="kv__v mono">/s/{s.slug}</span></div>
             <div className="kv"><span className="kv__k">Tür</span><span className="kv__v">{propertyKind(s.property_kind)}</span></div>
             <div className="kv"><span className="kv__k">Açık modüller</span><span className="kv__v">{s.modules.map(moduleName).join(", ")}</span></div>
+            {s.manager && <div className="kv"><span className="kv__k">Site yöneticisi</span><span className="kv__v">{s.manager.full_name} · {s.manager.email}</span></div>}
+            {s.manager?.invitation && <InvitationNotice invitation={s.manager.invitation} />}
           </div>
           <div className="card__foot row" style={{ gap: "var(--s-2)" }}>
-            <button className="btn btn--primary" type="button" onClick={() => { m.reset(); setF((x) => ({ ...x, name: "", slug: "" })); }}>Bir site daha aç</button>
+            <button className="btn btn--primary" type="button" onClick={() => { m.reset(); setF((x) => ({ ...x, name: "", slug: "", bank_name: "", iban: "", address: "", manager_name: "", manager_email: "" })); setModules(null); }}>Bir site daha aç</button>
             <Link className="btn" to="/yonetim">Genel bakış</Link>
           </div>
         </div>
@@ -400,15 +413,29 @@ export function NewSitePage() {
                 </select>
               )}
             </Field>
-            <PlanSelect scope="site" value={f.plan_id} onChange={(v) => setF((x) => ({ ...x, plan_id: v }))} error={fieldError(m.error, "plan_id")} />
+            <PlanSelect scope="site" value={f.plan_id} onChange={(v) => { setF((x) => ({ ...x, plan_id: v })); setModules(null); }} error={fieldError(m.error, "plan_id")} />
             <Field label="Tür">{(p) => <select {...p} className="field__input" value={f.property_kind} onChange={up("property_kind")}>{["residential", "mixed", "office", "shopping_center"].map((k) => <option key={k} value={k}>{propertyKind(k)}</option>)}</select>}</Field>
             <CityDistrict city={f.city} district={f.district} onChange={(c, d) => setF((x) => ({ ...x, city: c, district: d }))} cityError={fieldError(m.error, "city")} districtError={fieldError(m.error, "district")} />
             <Field label="Banka">{(p) => <input {...p} className="field__input" value={f.bank_name} onChange={up("bank_name")} />}</Field>
           </div>
           <Field label="IBAN" hint="Sakinlerin aidatı yatıracağı sitenin kendi hesabı. Platform parayı tutmaz." error={fieldError(m.error, "iban")}>{(p) => <input {...p} className="field__input mono" value={f.iban} onChange={up("iban")} placeholder="TR00 0000 …" />}</Field>
           <Field label="Açık adres">{(p) => <textarea {...p} className="field__input" rows={2} value={f.address} onChange={up("address")} />}</Field>
+          {allowed.length > 0 && (
+            <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="field__label">Açılacak modüller</legend>
+              <div className="grid grid--kpi" style={{ gap: "var(--s-2)" }}>
+                {allowed.map((k) => <label key={k} className="check"><input type="checkbox" checked={chosen.includes(k)} onChange={(e) => setModules(e.target.checked ? [...chosen, k] : chosen.filter((x) => x !== k))} /> {moduleName(k)}</label>)}
+              </div>
+              <span className="field__hint">Sonradan site ayarlarından değiştirilebilir.</span>
+              {fieldError(m.error, "modules") && <span className="field__error" role="alert">{fieldError(m.error, "modules")}</span>}
+            </fieldset>
+          )}
+          <div className="grid grid--2">
+            <Field label="Site yöneticisi" hint="İsteğe bağlı; kişiye davet gider" error={fieldError(m.error, "manager.full_name")}>{(p) => <input {...p} className="field__input" maxLength={120} value={f.manager_name} onChange={up("manager_name")} />}</Field>
+            <Field label="Yönetici e-postası" error={fieldError(m.error, "manager.email") ?? fieldError(m.error, "manager") ?? (managerHalf ? "Ad ve e-posta birlikte girilmeli." : undefined)}>{(p) => <input {...p} className="field__input" type="email" value={f.manager_email} onChange={up("manager_email")} />}</Field>
+          </div>
         </div>
-        <div className="card__foot"><SubmitButton busy={m.isPending} disabled={!f.name.trim() || !f.plan_id}>Siteyi aç</SubmitButton></div>
+        <div className="card__foot"><SubmitButton busy={m.isPending} disabled={!f.name.trim() || !f.plan_id || managerHalf}>Siteyi aç</SubmitButton></div>
       </form>
     </div>
   );

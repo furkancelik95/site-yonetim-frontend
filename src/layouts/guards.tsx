@@ -1,3 +1,4 @@
+import { platformCan } from "../site/platformAccess";
 import { useMemo, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -86,13 +87,20 @@ export function SiteLayout() {
 
 export function PlatformLayout() {
   const { me } = useAuth();
-  // Platform paneli yalnız platform yöneticisine açık; diğerleri için yok gibi davranılır.
+  // Platform paneli yalnız platform ekibine açık; diğerleri için yok gibi davranılır.
   if (!me?.is_platform_admin) return <Navigate to="/bulunamadi" replace />;
   return (
     <AppShell platform>
       <Outlet />
     </AppShell>
   );
+}
+
+/** Platform ekranı koruyucusu: ekip üyesinin rolünde izin yoksa sayfa çizilmez (docs/05 §5a). */
+export function RequirePlatform({ permission, children }: { permission: string; children: ReactNode }) {
+  const { me } = useAuth();
+  if (!platformCan(me, permission)) return <Forbidden />;
+  return <>{children}</>;
 }
 
 /** Kök adres: portföy kullanıcısına portföy, diğerlerine kendi açılış ekranı. */

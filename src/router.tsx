@@ -2,7 +2,8 @@ import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "re
 import { createBrowserRouter, Outlet } from "react-router";
 import { ToastProvider } from "./components/toast";
 import { Loading, NotFound } from "./components/ui";
-import { PlatformLayout, RequireAuth, RequireScreen, RootIndex, SiteLayout } from "./layouts/guards";
+import { PP } from "./site/platformAccess";
+import { PlatformLayout, RequireAuth, RequirePlatform, RequireScreen, RootIndex, SiteLayout } from "./layouts/guards";
 import { AppShell } from "./layouts/AppShell";
 import { ResidentLayout } from "./layouts/ResidentLayout";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
@@ -25,6 +26,8 @@ const page = (load: () => Promise<unknown>, name: string): LazyExoticComponent<C
 const site = () => import("./pages/site");
 const resident = () => import("./pages/resident/ResidentPages");
 const platform = () => import("./pages/platform/PlatformPages");
+const platformCustomers = () => import("./pages/platform/PlatformCustomerPages");
+const platformTeam = () => import("./pages/platform/PlatformTeamPage");
 const platformSupport = () => import("./pages/platform/PlatformSupportPages");
 
 function L({ c: C }: { c: LazyExoticComponent<ComponentType> }) {
@@ -184,12 +187,15 @@ export const router = createBrowserRouter([
             element: <PlatformLayout />,
             children: [
               { index: true, element: <L c={page(platform, "PlatformOverviewPage")} /> },
-              { path: "musteri-ekle", element: <L c={page(platform, "NewCustomerPage")} /> },
-              { path: "site-ac", element: <L c={page(platform, "NewSitePage")} /> },
-              { path: "endeksler", element: <L c={page(platform, "IndexValuesPage")} /> },
-              { path: "test-gelen-kutusu", element: <L c={page(platform, "TestInboxPage")} /> },
-              { path: "destek", element: <L c={page(platformSupport, "PlatformSupportPage")} /> },
-              { path: "bilgi-bankasi", element: <L c={page(platformSupport, "KnowledgeAdminPage")} /> },
+              { path: "musteri-ekle", element: <RequirePlatform permission={PP.customersManage}><L c={page(platform, "NewCustomerPage")} /></RequirePlatform> },
+              { path: "site-ac", element: <RequirePlatform permission={PP.customersManage}><L c={page(platform, "NewSitePage")} /></RequirePlatform> },
+              { path: "endeksler", element: <RequirePlatform permission={PP.indexValues}><L c={page(platform, "IndexValuesPage")} /></RequirePlatform> },
+              { path: "test-gelen-kutusu", element: <RequirePlatform permission={PP.admin}><L c={page(platform, "TestInboxPage")} /></RequirePlatform> },
+              { path: "destek", element: <RequirePlatform permission={PP.tickets}><L c={page(platformSupport, "PlatformSupportPage")} /></RequirePlatform> },
+              { path: "bilgi-bankasi", element: <RequirePlatform permission={PP.knowledge}><L c={page(platformSupport, "KnowledgeAdminPage")} /></RequirePlatform> },
+              { path: "musteriler/:customerId", element: <RequirePlatform permission={PP.customersRead}><L c={page(platformCustomers, "CustomerDetailPage")} /></RequirePlatform> },
+              { path: "musteri-takibi", element: <RequirePlatform permission={PP.customersRead}><L c={page(platformCustomers, "CustomerFollowUpPage")} /></RequirePlatform> },
+              { path: "ekip", element: <RequirePlatform permission={PP.users}><L c={page(platformTeam, "PlatformTeamPage")} /></RequirePlatform> },
             ],
           },
           {

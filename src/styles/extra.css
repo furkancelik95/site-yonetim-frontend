@@ -318,3 +318,4 @@ a.kpi--link .kpi__label::after { content: "›"; margin-left: auto; color: var(-
 .setup-steps li[aria-current="step"] { border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .steps__item { transition: none; } }
 .text-ok { color: var(--ok-solid); }
+.text-danger { color: var(--danger-solid); }
