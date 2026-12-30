@@ -72,7 +72,7 @@ export function PeoplePage() {
               <thead><tr><th scope="col">Kişi</th><th scope="col">İletişim</th>{actions && <th scope="col"><span className="visually-hidden">İşlem</span></th>}</tr></thead>
               <tbody>{list.data.items.map((p) => (
                 <tr key={p.id}>
-                  <td><div className="cell-person"><Avatar name={p.full_name} size="sm" soft /><span className="cell-main">{p.full_name}</span></div></td>
+                  <td><div className="cell-person"><Avatar name={p.full_name} size="sm" soft /><Link className="cell-main" to={p.id}>{p.full_name}</Link></div></td>
                   <td><MaskedContact personId={p.id} phone={p.phone} email={p.email} /></td>
                   {actions && <td className="right nowrap">{viewAs && <ViewAsButton personId={p.id} personName={p.full_name} />}{manage && <button className="btn btn--ghost btn--sm btn--icon" type="button" aria-label={`${p.full_name} düzenle`} title={`${p.full_name} düzenle`} onClick={() => setEditing(p)}><Pencil aria-hidden="true" /></button>}</td>}
                 </tr>

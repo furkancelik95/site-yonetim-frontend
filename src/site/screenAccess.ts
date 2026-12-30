@@ -13,6 +13,8 @@ import { P, type SiteCtx } from "./SiteContext";
  */
 const ACCESS: Record<string, (c: SiteCtx) => boolean> = {
   daireler: (c) => c.can(P.unitsRead),
+  "daireler/:unitId/tahsilat": (c) => c.can(P.paymentRecord),
+  "daireler/tablo": (c) => c.can(P.unitsManage),
   yapi: (c) => c.can(P.unitsManage),
   kisiler: (c) => c.can(P.peopleRead),
   araclar: (c) => c.can(P.unitsRead),

@@ -57,6 +57,9 @@ Sol menü, izne ve açık modüle göre görünür. Menü grupları: **Genel** (
 | `/s/{slug}/yapi` | **Yapı tanımları** — yapı özeti KPI; bloklar, bölüm tipleri, ortak alanlar (YAP-02) | `units.manage` | `blocks`, `unit-types`, `common-areas`, `structure/summary` (istek 19) | R (sahte servis) |
 | `/s/{slug}/daireler/{id}` | **Bölüm 360°** — bakiye/hisse/araç/hane KPI, uyarılar, sekmeler: Kişiler (maskeli iletişim, hane), Finans, Talepler, Araçlar, Güvenlik, Özel alanlar, Geçmiş; düzenle (kimlik + yürürlük tarihli ölçü/pay), satış/veraset (YAP-03) | `units.read` / `.manage` | `units/{id}`, `units/{id}/overview`, istek 19–22, 24 | R (sahte servis) |
 | `/s/{slug}/kisiler` | **Kişiler** — arama, düzenleme, mükerrer birleştirme, özel alanlar (YAP-04) | `people.read` / `.manage` | `people`, `people/duplicates`, `people/merge` (istek 21) | R (sahte servis) |
+| `/s/{slug}/daireler/tablo` | **Tablo modu** — bölüm ve kişileri elektronik tablo gibi toplu girme, var olanı güncelleme (C-19, C-06) | `units.manage` | `imports/units/rows` | R |
+| `/s/{slug}/daireler/{id}/tahsilat` | **Bölümden tahsilat** — malik ve oturan hesabına tek seferde (C-21) | `finance.payment.record` | `units/{id}/payment-preview`, `units/{id}/payments` | R |
+| `/s/{slug}/kisiler/{id}` | **Kişi ayrıntısı** — bağlı bölümler, geçmiş, araçlar (A-KS-05) | `people.read` | `people/{id}` | R |
 | `/s/{slug}/araclar` | **Araçlar** — plaka listesi, ekle/onayla/pasif, ayarlar (YAP-05) | `units.read` / `.manage` | `vehicles`, `settings/vehicles` (istek 22) | R (sahte servis) |
 | `/s/{slug}/kayit-basvurulari` | **Sakin kaydı** — Başvurular (istek 13), Davetler, Kayıt yöntemleri (YAP-07/08) | `people.manage` | `registrations`, `invitations`, `settings/registration` (istek 23) | R (sahte servis) |
 | `/s/{slug}/kayit-afisi` | **QR kayıt afişi** — tesis/blok/bölüm, A4/A5/etiket, yazdır; `?blok=`/`?bolum=` önseçim | `people.manage` | `registration-link`, `blocks`, `units` | R |
@@ -129,7 +132,7 @@ Mobil öncelikli (telefon genişliği), 760px üstünde masaüstü düzeni. Üst
 | `/sakin/{slug}/seffaflik` | **Şeffaflık raporu** (RAP-02, K32): yönetimin onayladığı aylık gelir–gider özeti; kişi/bölüm yok. Eski gider dökümü ve fatura görüntüsü kaldırıldı (`/giderler` buraya yönlenir) | **Y** |
 | `/sakin/{slug}/hane` | **Hane üyeleri** — davet (bağlantı kopyala), yetkiler, bitir; en fazla 6 (YAP-04) | R (sahte servis, istek 20) |
 | `/sakin/{slug}/borcum` | **Borcum → Ödeme planım** — taksitler ve durumları (FIN-15) | R (sahte servis, istek 30) |
-| `/sakin/{slug}/ziyaretci` | **Ziyaretçiler** — ön davet (kod + QR), kapıda bekleyen onayı, kargo teslim yetkilisi (GUV-02/03/05) | R (sahte servis, istek 41, 42, 44) |
+| `/sakin/{slug}/ziyaretci` | **Ziyaretçiler** — ön davet (kod + QR), kapıda bekleyen onayı, kargo teslim yetkilisi, kargo ve geçiş geçmişi (GUV-02/03/05) | R (sahte servis, istek 41, 42, 44) |
 | `/sakin/{slug}/tadilat` | **Tadilat ve taşınma** — kurallar, başvuru, durum (HIZ-05) | R (sahte servis, istek 52) |
 | `/sakin/{slug}/emanet` | **Emanet ve sayaçlar** — anahtar emaneti ve yetkililer, sayaç okumaları ve tüketim (OPS-01/05) | R (istek 53, 57) |
 | `/teklif/{token}` | **Tedarikçi teklif formu** — oturumsuz, tek kullanımlık link (SAT-02) | R (sahte servis, istek 64) |
@@ -152,6 +155,9 @@ etmemek yanlış müşterinin verisine dokunmakla biter).
 | `/yonetim/endeksler` | **Endeks değerleri** — TÜFE/ÜFE aylık giriş, tüm tesislerde sözleşme artışı (SAT-06, istek 70; eksik endeks uyarısı `/platform/index-values/missing`) | R |
 | `/yonetim/destek` | **Destek** — tüm tesislerin biletleri, SLA, yanıt; destek oturumu talebi (PYN-04/06, istek 82, 84) | R (sahte servis) |
 | `/yonetim/bilgi-bankasi` | **Bilgi bankası** — makale yazma, faydalı/faydasız (PYN-06, istek 83) | R (sahte servis) |
+| `/yonetim/musteriler/{id}` | **Müşteri ayrıntısı** — siteler, sözleşme, görüşmeler | R |
+| `/yonetim/musteri-takibi` | **Müşteri takibi** — görüşmeler ve biten sözleşmeler | R |
+| `/yonetim/ekip` | **Ekip** — platform kullanıcıları ve rolleri | R |
 
 ## 6. Ekran örnekleri
 

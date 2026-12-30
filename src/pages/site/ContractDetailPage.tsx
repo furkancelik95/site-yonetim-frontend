@@ -48,7 +48,8 @@ export function ContractDetailPage() {
   const manage = can(P.contractsManage);
   return (
     <div className="stack">
-      <PageHead title={`${c.vendor} · ${c.subject}`} subtitle={<><Link to={`${base}/sozlesmeler`}>Sözleşmeler</Link> · {contractCategory(c.category)} · {formatDate(c.start_date)} – {formatDate(c.end_date)}</>} />
+      <PageHead title={`${c.vendor} · ${c.subject}`} subtitle={<><Link to={`${base}/sozlesmeler`}>Sözleşmeler</Link> · {contractCategory(c.category)} · {formatDate(c.start_date)} – {formatDate(c.end_date)}</>}
+        actions={can(P.expensesRead) && <Link className="btn" to={`${base}/giderler?contract=${c.id}`}>Bu sözleşmenin giderleri</Link>} />
       {tabs([["genel", "Genel"], ["kpi", "KPI ve ceza"], ["karne", "Aylık karne"], ["artis", "Fiyat artışı"]], s.sekme, (k) => set({ sekme: k }), "Sözleşme")}
       {s.sekme === "kpi" ? <PerfForm key={perf.dataUpdatedAt} c={c} p={perf.data} manage={manage} /> : s.sekme === "karne" ? <ScoreCard c={c} period={s.donem} onPeriod={(v) => set({ donem: v })} manage={manage} /> : s.sekme === "artis" ? <EscalationTab key={perf.dataUpdatedAt} c={c} p={perf.data} manage={manage} /> : <General c={c} p={perf.data} />}
     </div>

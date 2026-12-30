@@ -679,8 +679,9 @@ function SettingsInner({ s }: { s: Settings }) {
 /** Tedarikçi kartı (SAT-06): unvan, vergi no, iletişim, IBAN (maskeli), kategori, durum, ortalama puan. */
 export function VendorsPage() {
   const { can } = useSite();
-  const [s, set] = useUrlState({ q: "", durum: "", page: "1" });
-  const q = useSiteGet<Page<VendorRow>>("/vendors", { q: s.q || undefined, status: s.durum || undefined, page: s.page, page_size: 50 });
+  const [s, set] = useUrlState({ q: "", durum: "", kategori: "", page: "1" });
+  const cats = useSiteGet<Schemas["VendorCategoryOut"][]>("/vendors/categories");
+  const q = useSiteGet<Page<VendorRow>>("/vendors", { q: s.q || undefined, status: s.durum || undefined, category: s.kategori || undefined, page: s.page, page_size: 50 });
   const all = useSiteGet<Page<VendorRow>>("/vendors", { page_size: 200 });
   const [edit, setEdit] = useState<VendorRow | "new" | null>(null);
   const vs = all.data?.items ?? [];
@@ -708,6 +709,7 @@ export function VendorsPage() {
           </div>
           <div className="card__tools">
             <div className="field"><label className="field__label" htmlFor="vd-q">Ara</label><input id="vd-q" className="field__input" type="search" placeholder="Unvan ya da vergi no" value={s.q} onChange={(e) => set({ q: e.target.value, page: "1" })} /></div>
+            {cats.data && cats.data.length > 0 && <div className="field"><label className="field__label" htmlFor="vd-c">Kategori</label><select id="vd-c" className="field__input" value={s.kategori} onChange={(e) => set({ kategori: e.target.value, page: "1" })}><option value="">Tümü</option>{cats.data.map((c) => <option key={c.name} value={c.name}>{c.name} ({c.count})</option>)}</select></div>}
             <div className="field"><label className="field__label" htmlFor="vd-s">Durum</label><select id="vd-s" className="field__input" value={s.durum} onChange={(e) => set({ durum: e.target.value, page: "1" })}><option value="">Tümü</option>{["active", "passive", "blacklist"].map((k) => <option key={k} value={k}>{vendorStatus(k)}</option>)}</select></div>
           </div>
         </div>
@@ -732,6 +734,7 @@ export function VendorsPage() {
 
 function VendorForm({ v, onDone }: { v: VendorRow | null; onDone: () => void }) {
   const [f, setF] = useState({ name: v?.name ?? "", tax_no: v?.tax_no ?? "", phone: v?.phone ?? "", email: v?.email ?? "", iban: "", category: v?.category ?? "", status: v?.status ?? "active", note: v?.note ?? "" });
+  const cats = useSiteGet<Schemas["VendorCategoryOut"][]>("/vendors/categories");
   const m = useSiteMutation<Record<string, unknown>, VendorRow>(v ? "PATCH" : "POST", v ? `/vendors/${v.id}` : "/vendors", { onSuccess: onDone });
   const up = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   return (
@@ -745,7 +748,7 @@ function VendorForm({ v, onDone }: { v: VendorRow | null; onDone: () => void }) 
           <Field label="Telefon" error={fieldError(m.error, "phone")}>{(p) => <input {...p} className="field__input" type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={up("phone")} />}</Field>
           <Field label="E-posta" hint="Teklif linki ve sipariş buraya iletilir" error={fieldError(m.error, "email")}>{(p) => <input {...p} className="field__input" type="email" autoComplete="email" maxLength={254} value={f.email} onChange={up("email")} />}</Field>
           <Field label="IBAN" hint={v?.iban_masked ? `Kayıtlı: ${v.iban_masked} — değiştirmek için yazın` : "TR ile başlayan 26 karakter"} error={fieldError(m.error, "iban")}>{(p) => <input {...p} className="field__input mono" maxLength={34} autoComplete="off" value={f.iban} onChange={up("iban")} />}</Field>
-          <Field label="Kategori" hint="ör. Asansör bakım, temizlik malzemesi">{(p) => <input {...p} className="field__input" maxLength={60} value={f.category} onChange={up("category")} />}</Field>
+          <Field label="Kategori" hint="ör. Asansör bakım, temizlik malzemesi">{(p) => <><input {...p} className="field__input" maxLength={60} list="vendor-cats" value={f.category} onChange={up("category")} /><datalist id="vendor-cats">{cats.data?.map((c) => <option key={c.name} value={c.name} />)}</datalist></>}</Field>
           <Field label="Durum" error={fieldError(m.error, "status")}>{(p) => <select {...p} className="field__input" value={f.status} onChange={up("status")}>{["active", "passive", "blacklist"].map((k) => <option key={k} value={k}>{vendorStatus(k)}</option>)}</select>}</Field>
           <Field label="Not">{(p) => <input {...p} className="field__input" maxLength={200} value={f.note} onChange={up("note")} />}</Field>
         </div>

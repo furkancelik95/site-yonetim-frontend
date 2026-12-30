@@ -21,8 +21,8 @@ function MethodIcon({ method }: { method: string }) {
 
 export function PaymentsPage() {
   const { site, can } = useSite();
-  const [s, set] = useUrlState({ from: "", to: "", page: "1" });
-  const payments = useSiteGet<Page<Payment>>("/payments", { from: s.from, to: s.to, page: s.page, page_size: 50 });
+  const [s, set] = useUrlState({ from: "", to: "", grup: "", page: "1" });
+  const payments = useSiteGet<Page<Payment>>("/payments", { from: s.from, to: s.to, receipt_group_id: s.grup || undefined, page: s.page, page_size: 50 });
   const showStats = can(P.financeRead);
   const coll = useSiteGet<Collections>("/reports/collections", {}, { enabled: showStats });
   const canFind = can(P.paymentRecord);
@@ -51,17 +51,17 @@ export function PaymentsPage() {
         <div className="card__head">
           <span className="card__icon card__icon--ok"><Wallet aria-hidden="true" /></span>
           <div>
-            <div className="card__title">Son tahsilatlar</div>
-            {payments.data && <div className="card__meta">{payments.data.total} kayıt</div>}
+            <div className="card__title">{s.grup ? "Tek seferde alınan tahsilatlar" : "Son tahsilatlar"}</div>
+            {payments.data && <div className="card__meta">{payments.data.total} kayıt{s.grup && <> · <button className="linkish" type="button" onClick={() => set({ grup: "", page: "1" })}>Tümünü göster</button></>}</div>}
           </div>
           <div className="card__tools">
             <div className="field">
               <label className="field__label" htmlFor="p-from">Başlangıç</label>
-              <input id="p-from" className="field__input" type="date" value={s.from} onChange={(e) => set({ from: e.target.value })} />
+              <input id="p-from" className="field__input" type="date" value={s.from} onChange={(e) => set({ from: e.target.value, page: "1" })} />
             </div>
             <div className="field">
               <label className="field__label" htmlFor="p-to">Bitiş</label>
-              <input id="p-to" className="field__input" type="date" value={s.to} onChange={(e) => set({ to: e.target.value })} />
+              <input id="p-to" className="field__input" type="date" value={s.to} onChange={(e) => set({ to: e.target.value, page: "1" })} />
             </div>
           </div>
         </div>
@@ -94,6 +94,7 @@ export function PaymentsPage() {
                       <td>
                         <Link className="cell-main" to={`/s/${site.slug}/cari/${p.ledger_account_id}`}>{p.unit_name}</Link>
                         <div className="cell-sub mono">{p.reference_code}</div>
+                        {p.receipt_group_id && !s.grup && <button className="linkish small" type="button" onClick={() => set({ grup: p.receipt_group_id!, page: "1" })}>Birlikte alınanlar</button>}
                       </td>
                       <td><div className="cell-person"><Avatar name={p.person_name} size="sm" soft /><span>{p.person_name ?? "—"}</span></div></td>
                       <td className="small">
@@ -158,7 +159,7 @@ function AccountFinder({ slug }: { slug: string }) {
                         <div className="cell-sub">{a.person_name ?? "—"} · <span className="mono">{a.reference_code}</span></div>
                       </td>
                       <td className="right"><Money value={a.balance} tone="balance" /></td>
-                      <td className="right"><Link className="btn btn--sm" to={`/s/${slug}/cari/${a.id}`}>Tahsilat gir</Link></td>
+                      <td className="right"><div className="row" style={{ gap: "var(--s-2)", justifyContent: "flex-end" }}><Link className="btn btn--ghost btn--sm" to={`/s/${slug}/daireler/${a.unit_id}/tahsilat`} title="Malik ve oturan hesaplarına tek seferde">Bölümün tümü</Link><Link className="btn btn--sm" to={`/s/${slug}/cari/${a.id}`}>Tahsilat gir</Link></div></td>
                     </tr>
                   ))}
                 </tbody>

@@ -108,6 +108,7 @@ function PreviewView({ p, canPost, s, set, side }: { p: Preview; canPost: boolea
               <span className="field__hint">Varsayılan: Finans ayarlarındaki vade günü.</span>
             </div>
           </div>
+          {p.due_date_shifted && p.due_date_note && !p.already_charged && <Alert tone="info" title={`Son ödeme ${formatDate(p.due_date)} olarak ileri alındı`}>{p.due_date_note}</Alert>}
 
           {p.already_charged && <Alert tone="info" title="Bu dönem zaten tahakkuk edildi">Aynı döneme ikinci kez tahakkuk kesilemez. Tek satırı aşağıdaki koşu ayrıntısından düzeltin; tümü hatalıysa koşuyu ters kaydedin.</Alert>}
           {!p.already_charged && p.open_draft_id && (

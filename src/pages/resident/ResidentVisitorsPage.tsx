@@ -3,11 +3,13 @@ import QRCode from "qrcode";
 import { Copy, History, Plus, RefreshCw, UserRoundCheck } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Schemas } from "../../api/types";
+import { MyGateLogs, MyPackages } from "./ResidentHistory";
 import { ResidentHead } from "../../components/ResidentHead";
 import { useToast } from "../../components/toast";
 import { Badge, ConfirmButton, Empty, ErrorState, Field, FormError, Loading, SubmitButton, fieldError, useDocumentTitle } from "../../components/ui";
 import { formatDate, formatTime, todayIso } from "../../lib/format";
 import { plateInput } from "../../lib/input";
+import { M, useSite } from "../../site/SiteContext";
 import { WEEKDAYS, inviteStatus, inviteType, visitRequestStatus, visitorKind, visitorStatus, visitorTone } from "../../lib/labels";
 
 type Invite = Schemas["VisitorInviteOut"];
@@ -22,6 +24,7 @@ type MyVisitor = Schemas["MyVisitorOut"];
  */
 export function ResidentVisitorsPage() {
   useDocumentTitle("Ziyaretçiler");
+  const { shows } = useSite();
   const approvals = useSiteGet<Approval[]>("/resident/visit-approvals", undefined, { refetchInterval: 5000 });
   const q = useSiteGet<Invite[]>("/resident/visitor-invites");
   const [adding, setAdding] = useState(false);
@@ -59,6 +62,8 @@ export function ResidentVisitorsPage() {
           )}
           <VisitorHistory />
           <Delegates />
+          {shows(M.packages) && <MyPackages />}
+          <MyGateLogs />
         </div>
       </div>
     </>

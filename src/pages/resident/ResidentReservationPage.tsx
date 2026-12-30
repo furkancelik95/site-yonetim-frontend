@@ -4,7 +4,7 @@ import { CalendarCheck } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Schemas } from "../../api/types";
 import { ResidentHead } from "../../components/ResidentHead";
-import { Badge, ConfirmButton, Empty, ErrorState, Field, FormError, Loading, Money, SubmitButton, fieldError, useDocumentTitle } from "../../components/ui";
+import { Badge, ConfirmButton, Empty, ErrorState, Field, FormError, Loading, Money, Pager, SubmitButton, fieldError, useDocumentTitle } from "../../components/ui";
 import { formatDate, formatDateTime, todayIso } from "../../lib/format";
 import { resStatus, resTone } from "../../lib/labels";
 import { RulesSummary, SlotPicker, type ResArea } from "../site/ReservationPages";
@@ -18,7 +18,10 @@ type Availability = Schemas["ResidentAvailabilityOut"];
 export function ResidentReservationPage() {
   useDocumentTitle("Rezervasyon");
   const areas = useSiteGet<ResArea[]>("/resident/reservable-areas");
-  const mine = useSiteGet<Mine>("/resident/reservations", undefined, { refetchInterval: 60000 });
+  const mine = useSiteGet<Mine>("/resident/reservations", { period: "upcoming", page_size: 50 }, { refetchInterval: 60000 });
+  // Geçmiş ayrı ve sayfalı (A-SK-04); yaklaşan/geçmiş ayrımı sunucuda
+  const [pastPage, setPastPage] = useState(1);
+  const old = useSiteGet<Mine>("/resident/reservations", { period: "past", page: pastPage, page_size: 10 });
   const [areaId, setAreaId] = useState("");
   const [date, setDate] = useState(todayIso());
   const [start, setStart] = useState("");
@@ -30,8 +33,8 @@ export function ResidentReservationPage() {
   const full = !!slot && slot.taken >= slot.capacity;
   const m = useSiteMutation<Record<string, unknown>, Schemas["BookingOut"]>("POST", "/resident/reservations", { money: true, onSuccess: () => setStart("") });
   const blocked = !!av.data?.blocked_until || !!av.data?.debt_block;
-  const upcoming = (mine.data?.reservations ?? []).filter((r) => ["pending", "approved", "checked_in"].includes(r.status) && r.date >= todayIso());
-  const past = (mine.data?.reservations ?? []).filter((r) => !upcoming.includes(r)); // A-SK-04: sunucunun döndürdüğü son 30'un tamamı
+  const upcoming = [...(mine.data?.reservations ?? [])].reverse(); // en yakın tarih üstte
+  const past = old.data?.reservations ?? [];
   const waitlist = mine.data?.waitlist ?? [];
   return (
     <>
@@ -70,13 +73,15 @@ export function ResidentReservationPage() {
       <div className="section-title">Yaklaşan rezervasyonlarım</div>
       {mine.data && upcoming.length === 0 && waitlist.length === 0 && <Empty title="Yaklaşan rezervasyonunuz yok" icon={<CalendarCheck aria-hidden="true" />}>Yaptığınız rezervasyonlar giriş kodlarıyla burada görünür.</Empty>}
       {upcoming.map((r) => <ResCard key={r.id} r={r} />)}
-      {past.length > 0 && <div className="section-title">Geçmiş <span className="muted small">({past.length} · son 30 rezervasyon)</span></div>}
+      {past.length > 0 && <div className="section-title">Geçmiş <span className="muted small">({old.data?.total ?? past.length})</span></div>}
       {past.map((r) => (
         <div key={r.id} className="r-item"><div style={{ flex: 1, minWidth: 0 }}>
           <div className="r-item__title">{r.area_name} <Badge tone={resTone(r.status)}>{resStatus(r.status)}</Badge></div>
           <div className="r-item__meta">{formatDate(r.date)} {r.start}–{r.end} · {r.people} kişi{r.guests > 0 && ` + ${r.guests} misafir`}{r.channel === "staff" && ` · ${r.created_by} açtı`}{Number(r.fee) > 0 && <> · <Money value={r.fee} />{r.fee_refunded && " (iade edildi)"}</>}{r.reject_reason && ` · ${r.reject_reason}`}{r.status === "cancelled" && r.cancelled_late && Number(r.fee) > 0 && " · geç iptal"}</div>
         </div></div>
       ))}
+      {old.isError && <ErrorState error={old.error} onRetry={() => old.refetch()} />}
+      {old.data && (old.data.total ?? 0) > (old.data.page_size ?? 10) && <Pager page={old.data.page ?? 1} pageSize={old.data.page_size ?? 10} total={old.data.total ?? 0} onPage={setPastPage} />}
       </div>
       </div>
     </>

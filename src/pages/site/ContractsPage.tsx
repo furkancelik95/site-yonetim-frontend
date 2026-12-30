@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowUpDown, Clock, FileSignature, Plus, ShieldCheck, Sp
 import { Link } from "react-router";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { Schemas } from "../../api/types";
+import { VendorField, type VendorValue } from "../../components/VendorField";
 import { Alert, Badge, ConfirmButton, Empty, ErrorState, Field, FormError, IconChip, Kpi, Loading, PageHead, Segmented, SubmitButton, fieldError } from "../../components/ui";
 import { formatDate, formatMoney, parseMoneyInput } from "../../lib/format";
 import { useUrlState } from "../../lib/hooks";
@@ -107,9 +108,10 @@ function ContractActions({ c, onEdit }: { c: Contract; onEdit: () => void }) {
 
 function ContractForm({ c, onDone }: { c: Contract | null; onDone: () => void }) {
   const [f, setF] = useState({
-    vendor: c?.vendor ?? "", subject: c?.subject ?? "", category: c?.category ?? "elevator", start_date: c?.start_date ?? "", end_date: c?.end_date ?? "",
+    subject: c?.subject ?? "", category: c?.category ?? "elevator", start_date: c?.start_date ?? "", end_date: c?.end_date ?? "",
     amount: c?.amount ? formatMoney(c.amount, false) : "", period: c?.period ?? "monthly", notice_days: String(c?.notice_days ?? 30), auto_renew: c?.auto_renew ?? false, note: c?.note ?? "",
   });
+  const [vendor, setVendor] = useState<VendorValue>({ id: c?.vendor_id ?? null, name: c?.vendor ?? "" });
   const [amountErr, setAmountErr] = useState<string>();
   const m = useSiteMutation<Record<string, unknown>, Contract>(c ? "PATCH" : "POST", c ? `/contracts/${c.id}` : "/contracts", { onSuccess: onDone });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -118,7 +120,7 @@ function ContractForm({ c, onDone }: { c: Contract | null; onDone: () => void })
     const amount = f.amount.trim() ? parseMoneyInput(f.amount) : null;
     if (f.amount.trim() && !amount) { setAmountErr("Tutarı 12.500,00 biçiminde girin."); return; }
     setAmountErr(undefined);
-    m.mutate({ ...f, amount, notice_days: Number(f.notice_days || 0) });
+    m.mutate({ ...f, vendor_id: vendor.id, vendor: vendor.id ? undefined : vendor.name.trim(), amount, notice_days: Number(f.notice_days || 0) });
   }
   return (
     <form className="card" onSubmit={submit} noValidate>
@@ -126,7 +128,7 @@ function ContractForm({ c, onDone }: { c: Contract | null; onDone: () => void })
       <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
         <FormError error={m.error} />
         <div className="grid grid--2">
-          <Field label="Firma" required error={fieldError(m.error, "vendor")}>{(p) => <input {...p} className="field__input" value={f.vendor} onChange={set("vendor")} />}</Field>
+          <VendorField label="Firma" required value={vendor} onChange={setVendor} error={fieldError(m.error, "vendor_id") ?? fieldError(m.error, "vendor")} hint="Tedarikçi kartı seçilirse giderler ve karne bu firmaya bağlanır." />
           <Field label="Tür" required error={fieldError(m.error, "category")}>{(p) => <select {...p} className="field__input" value={f.category} onChange={set("category")}>{CATEGORIES.map((k) => <option key={k} value={k}>{contractCategory(k)}</option>)}</select>}</Field>
         </div>
         <Field label="Konu" required error={fieldError(m.error, "subject")}>{(p) => <input {...p} className="field__input" placeholder="ör. 4 asansörün aylık periyodik bakımı" value={f.subject} onChange={set("subject")} />}</Field>

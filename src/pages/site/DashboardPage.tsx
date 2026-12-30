@@ -366,12 +366,13 @@ function MonthExpenses({ r, month, to }: { r: Schemas["IncomeExpenseOut"]; month
 }
 
 function SetupBanner({ s, to }: { s: Schemas["SetupOut"]; to: string }) {
+  const next = useSite().site.setup?.next_step;
   const required = s.checklist.filter((c) => c.required);
   const done = required.filter((c) => c.ok).length;
   return (
     <Alert tone="warn" title="Bu tesis henüz kurulumda">
       <div className="row row--between" style={{ gap: "var(--s-3)", flexWrap: "wrap" }}>
-        <span>Zorunlu maddelerin {done}/{required.length} tamamlandı. Canlıya alınana kadar sakin daveti gönderilmez; panodaki sayılar kurulum bitince anlam kazanır.</span>
+        <span>Zorunlu maddelerin {done}/{required.length} tamamlandı. Canlıya alınana kadar sakin daveti gönderilmez; panodaki sayılar kurulum bitince anlam kazanır.{next && <><br /><strong>Sıradaki adım:</strong> {next.label}</>}</span>
         <Link className="btn btn--primary btn--sm" to={to}>Kuruluma devam et <ArrowRight aria-hidden="true" /></Link>
       </div>
     </Alert>

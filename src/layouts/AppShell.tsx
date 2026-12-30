@@ -1,3 +1,4 @@
+import { PP, usePlatformCan } from "../site/platformAccess";
 import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 // Test gelen kutusu yalnız geliştirme/demo derlemesinde menüde (backend üretimde 404 döner).
@@ -72,6 +73,7 @@ import { useAuth, useMe } from "../auth/AuthContext";
 import { useMeGet } from "../api/hooks";
 import type { Schemas } from "../api/types";
 import { SupportSessionBanner } from "../pages/site/SupportPages";
+import { InactiveSiteBanner } from "../components/InactiveSiteBanner";
 import { NotificationBell } from "../components/NotificationBell";
 import { QuickSearch } from "../components/QuickSearch";
 import { Avatar } from "../components/ui";
@@ -294,6 +296,8 @@ function SiteNav({ ctx }: { ctx: SiteCtx }) {
   );
 }
 
+const PLATFORM_ROLE: Record<string, string> = { admin: "Platform yöneticisi", support: "Destek ekibi", developer: "Yazılım geliştirme", accounting: "Muhasebe", sales: "Müşteri ilişkileri" };
+
 export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: SiteCtx; platform?: boolean; title?: string; children: ReactNode }) {
   const me = useMe();
   const { logout } = useAuth();
@@ -322,6 +326,7 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
   // Sitede: ana rol + diğer roller (P18 çoklu rol; tamamı ipucunda). Site dışında (portföy)
   // yönetim şirketindeki rol gösterilir.
   // Sitelere göre okunmamış bildirim (GET /me/notifications/summary): "Siteler" listesinde rozet
+  const pcan = usePlatformCan();
   const unread = useMeGet<Schemas["SiteUnreadOut"][]>("/notifications/summary", undefined, { enabled: !platform && me.sites.length > 1, refetchInterval: 60_000 });
   const unreadBySite = new Map((unread.data ?? []).map((u) => [u.site_id, u.unread_count]));
   const siteRoles = siteCtx?.roles ?? [];
@@ -351,12 +356,14 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
             {platform ? (
               <Group label="Platform" collapsible={false}>
                 <Item to="/yonetim" end icon={<BarChart3 aria-hidden="true" />} label="Genel bakış" />
-                <Item to="/yonetim/musteri-ekle" icon={<Building2 aria-hidden="true" />} label="Müşteri ekle" />
-                <Item to="/yonetim/site-ac" icon={<Building2 aria-hidden="true" />} label="Site aç" />
-                <Item to="/yonetim/endeksler" icon={<BarChart3 aria-hidden="true" />} label="Endeks değerleri" />
-                <Item to="/yonetim/destek" icon={<LifeBuoy aria-hidden="true" />} label="Destek" />
-                <Item to="/yonetim/bilgi-bankasi" icon={<HelpCircle aria-hidden="true" />} label="Bilgi bankası" />
-                {SHOW_TEST_INBOX && <Item to="/yonetim/test-gelen-kutusu" icon={<MessageSquareText aria-hidden="true" />} label="Test gelen kutusu" />}
+                {pcan(PP.customersManage) && <Item to="/yonetim/musteri-ekle" icon={<Building2 aria-hidden="true" />} label="Müşteri ekle" />}
+                {pcan(PP.customersManage) && <Item to="/yonetim/site-ac" icon={<Building2 aria-hidden="true" />} label="Site aç" />}
+                {pcan(PP.customersRead) && <Item to="/yonetim/musteri-takibi" icon={<CalendarClock aria-hidden="true" />} label="Müşteri takibi" />}
+                {pcan(PP.users) && <Item to="/yonetim/ekip" icon={<UserCog aria-hidden="true" />} label="Platform ekibi" />}
+                {pcan(PP.indexValues) && <Item to="/yonetim/endeksler" icon={<BarChart3 aria-hidden="true" />} label="Endeks değerleri" />}
+                {pcan(PP.tickets) && <Item to="/yonetim/destek" icon={<LifeBuoy aria-hidden="true" />} label="Destek" />}
+                {pcan(PP.knowledge) && <Item to="/yonetim/bilgi-bankasi" icon={<HelpCircle aria-hidden="true" />} label="Bilgi bankası" />}
+                {SHOW_TEST_INBOX && pcan(PP.admin) && <Item to="/yonetim/test-gelen-kutusu" icon={<MessageSquareText aria-hidden="true" />} label="Test gelen kutusu" />}
               </Group>
             ) : (
               <>
@@ -397,7 +404,7 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
             {/* Ad alanı profile gider (oturumlar, güvenlik olayları, bildirim tercihleri) */}
             <Link to="/profil" className="userbox__link" title={`${me.full_name} — profil`}>
               <span className="userbox__name">{me.full_name}</span>
-              <span className="userbox__role" title={roleTitle}>{platform ? "Platform yöneticisi" : (siteRole ?? "—")}</span>
+              <span className="userbox__role" title={roleTitle}>{platform ? (PLATFORM_ROLE[me.platform_role ?? "admin"] ?? "Platform ekibi") : (siteRole ?? "—")}</span>
               {roleTitle && <span className="visually-hidden">{roleTitle}</span>}
               <span className="visually-hidden">Profil</span>
             </Link>
@@ -435,6 +442,7 @@ export function AppShell({ siteCtx, platform, title, children }: { siteCtx?: Sit
           </header>
           <main id="main" className="page" tabIndex={-1}>
             {siteCtx && <SupportSessionBanner />}
+            {siteCtx && <InactiveSiteBanner site={siteCtx.site} />}
             {children}
           </main>
         </div>

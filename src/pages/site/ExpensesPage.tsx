@@ -4,13 +4,15 @@ import { BarChart3, Clock, FileText, Inbox, PieChart, Plus, Repeat, Tag } from "
 import { BarChart, Donut } from "../../components/charts";
 import { openDocument } from "../../api/client";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
-import type { CashAccounts, Schemas } from "../../api/types";
+import type { CashAccounts, Page, Schemas } from "../../api/types";
 import { ExcelButton } from "../../components/ExcelButton";
 import { useToast } from "../../components/toast";
 import { Badge, ConfirmButton, Empty, ErrorState, IconChip, Kpi, Loading, Money, PageHead, Pager } from "../../components/ui";
 import { formatDate, formatMoney, formatMoneyShort, todayIso } from "../../lib/format";
 import { useUrlState } from "../../lib/hooks";
 import { P, useSite } from "../../site/SiteContext";
+
+const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
 type Expenses = Schemas["ExpensePage"];
 type Expense = Schemas["ExpenseOut"];
@@ -19,8 +21,17 @@ type Category = Schemas["ExpenseCategoryOut"];
 export function ExpensesPage() {
   const { site, can } = useSite();
   const year = String(new Date().getFullYear());
-  const [s, set] = useUrlState({ year, category: "", paid: "", page: "1" });
-  const filters = { year: s.year, category_id: s.category, paid: s.paid };
+  const [s, set] = useUrlState({ year, month: "", from: "", to: "", vendor: "", contract: "", category: "", paid: "", page: "1" });
+  // Tarih aralığı yazılınca yıl/ay süzgeci devreden çıkar (ikisi birden sorgulanırsa kesişim boş kalabilir)
+  const range = !!(s.from || s.to);
+  const filters = {
+    ...(range ? { date_from: s.from || undefined, date_to: s.to || undefined } : { year: s.year, month: s.month || undefined }),
+    category_id: s.category, paid: s.paid, vendor_id: s.vendor || undefined, contract_id: s.contract || undefined,
+  };
+  const vendors = useSiteGet<Page<Schemas["VendorOut"]>>("/vendors", { page_size: 200 });
+  const contracts = useSiteGet<Schemas["ContractOut"][]>("/contracts");
+  const periodLabel = range ? `${s.from ? formatDate(s.from) : "başlangıç"} – ${s.to ? formatDate(s.to) : "bugün"}` : s.month ? `${MONTHS[Number(s.month) - 1]} ${s.year}` : s.year;
+  const filtered = range || !!(s.month || s.vendor || s.contract || s.category || s.paid);
   const r = useSiteGet<Expenses>("/expenses", { ...filters, page: s.page, page_size: 50 });
   const cats = useSiteGet<Category[]>("/expense-categories");
   const catName = (id: string) => cats.data?.find((c) => c.id === id)?.name ?? "—";
@@ -34,7 +45,7 @@ export function ExpensesPage() {
         subtitle="Kayıt silinmez; hatalı gider eksi tutarlı düzeltme kaydıyla geri alınır."
         actions={
           <>
-            <ExcelButton path={`/sites/${site.slug}/expenses/export.xlsx`} query={filters} fileName={`giderler-${s.year}.xlsx`} />
+            <ExcelButton path={`/sites/${site.slug}/expenses/export.xlsx`} query={filters} fileName={`giderler-${range ? [s.from, s.to].filter(Boolean).join("_") : s.month ? `${s.year}-${s.month.padStart(2, "0")}` : s.year}.xlsx`} />
             <Link className="btn" to="tekrarlanan"><Repeat aria-hidden="true" /> Tekrarlanan</Link>
             {can(P.expensesManage) && <Link className="btn btn--primary" to="yeni"><Plus aria-hidden="true" /> Gider ekle</Link>}
           </>
@@ -43,7 +54,7 @@ export function ExpensesPage() {
 
       {sum ? (
         <div className="grid grid--kpi rise">
-          <Kpi label={`${s.year} toplam gider`} tone="accent" icon={<Inbox aria-hidden="true" />} value={formatMoneyShort(sum.total)} note={formatMoney(sum.total)} />
+          <Kpi label={`${periodLabel} toplam gider`} tone="accent" icon={<Inbox aria-hidden="true" />} value={formatMoneyShort(sum.total)} note={formatMoney(sum.total)} />
           <Kpi label="Ödenmemiş" tone={sum.unpaid_count > 0 ? "warn" : "ok"} icon={<Clock aria-hidden="true" />} value={formatMoneyShort(sum.unpaid_total)} note={`${sum.unpaid_count} gider`} />
           {sum.by_category.slice(0, 2).map((c) => (
             <Kpi key={c.category_id} label={c.name} icon={<Tag aria-hidden="true" />} value={formatMoneyShort(c.total)} note={`${c.count} kayıt`} />
@@ -54,7 +65,7 @@ export function ExpensesPage() {
       ) : null}
 
       {/* Grafikler süzgeçten bağımsız: yılın tamamını gösterir (kategori/durum süzgeci yalnız tabloyu daraltır) */}
-      <ExpenseCharts year={s.year} byCategory={!s.category && !s.paid ? sum?.by_category : undefined} />
+      <ExpenseCharts year={s.year} byCategory={!s.category && !s.paid ? sum?.by_category : undefined} onMonth={(m) => set({ month: String(m), from: "", to: "", page: "1" })} />
 
       <div className="card">
         <div className="card__head">
@@ -66,25 +77,53 @@ export function ExpensesPage() {
           <div className="card__tools">
             <div className="field">
               <label className="field__label" htmlFor="e-year">Yıl</label>
-              <select id="e-year" className="field__input" value={s.year} onChange={(e) => set({ year: e.target.value })}>
+              <select id="e-year" className="field__input" value={s.year} disabled={range} onChange={(e) => set({ year: e.target.value, page: "1" })}>
                 {years.map((y) => <option key={y}>{y}</option>)}
               </select>
             </div>
             <div className="field">
+              <label className="field__label" htmlFor="e-month">Ay</label>
+              <select id="e-month" className="field__input" value={s.month} disabled={range} onChange={(e) => set({ month: e.target.value, page: "1" })}>
+                <option value="">Tümü</option>
+                {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+              </select>
+            </div>
+            <div className="field"><label className="field__label" htmlFor="e-from">Başlangıç</label><input id="e-from" className="field__input" type="date" max={s.to || undefined} value={s.from} onChange={(e) => set({ from: e.target.value, page: "1" })} /></div>
+            <div className="field"><label className="field__label" htmlFor="e-to">Bitiş</label><input id="e-to" className="field__input" type="date" min={s.from || undefined} value={s.to} onChange={(e) => set({ to: e.target.value, page: "1" })} /></div>
+            {vendors.data && vendors.data.items.length > 0 && (
+              <div className="field">
+                <label className="field__label" htmlFor="e-vendor">Tedarikçi</label>
+                <select id="e-vendor" className="field__input" style={{ maxWidth: "18rem" }} value={s.vendor} onChange={(e) => set({ vendor: e.target.value, page: "1" })}>
+                  <option value="">Tümü</option>
+                  {vendors.data.items.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                </select>
+              </div>
+            )}
+            {contracts.data && contracts.data.length > 0 && (
+              <div className="field">
+                <label className="field__label" htmlFor="e-contract">Sözleşme</label>
+                <select id="e-contract" className="field__input" style={{ maxWidth: "18rem" }} value={s.contract} onChange={(e) => set({ contract: e.target.value, page: "1" })}>
+                  <option value="">Tümü</option>
+                  {contracts.data.map((c) => <option key={c.id} value={c.id}>{c.vendor} — {c.subject}</option>)}
+                </select>
+              </div>
+            )}
+            <div className="field">
               <label className="field__label" htmlFor="e-cat">Kategori</label>
-              <select id="e-cat" className="field__input" value={s.category} onChange={(e) => set({ category: e.target.value })}>
+              <select id="e-cat" className="field__input" value={s.category} onChange={(e) => set({ category: e.target.value, page: "1" })}>
                 <option value="">Tümü</option>
                 {cats.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div className="field">
               <label className="field__label" htmlFor="e-paid">Durum</label>
-              <select id="e-paid" className="field__input" value={s.paid} onChange={(e) => set({ paid: e.target.value })}>
+              <select id="e-paid" className="field__input" value={s.paid} onChange={(e) => set({ paid: e.target.value, page: "1" })}>
                 <option value="">Tümü</option>
                 <option value="true">Ödendi</option>
                 <option value="false">Ödenmedi</option>
               </select>
             </div>
+            {filtered && <button className="btn btn--ghost" type="button" onClick={() => set({ month: "", from: "", to: "", vendor: "", contract: "", category: "", paid: "", page: "1" })}>Süzgeci temizle</button>}
           </div>
         </div>
         <div className="card__body card__body--flush">
@@ -134,7 +173,7 @@ const monthShort = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString("t
  * Aylık gider çubukları (gelir-gider raporundan, rapor izni varsa) ve kategori halkası
  * (gider listesinin özetinden). Rapor yoksa yalnız halka; ikisi de yoksa hiçbir şey.
  */
-function ExpenseCharts({ year, byCategory }: { year: string; byCategory?: Schemas["ExpensePage"]["summary"]["by_category"] }) {
+function ExpenseCharts({ year, byCategory, onMonth }: { year: string; byCategory?: Schemas["ExpensePage"]["summary"]["by_category"]; onMonth: (m: number) => void }) {
   const { can } = useSite();
   const rep = useSiteGet<Schemas["IncomeExpenseOut"]>("/reports/income-expense", { year }, { enabled: can(P.reportsRead) });
   const months = rep.data?.months.filter((m) => Number(m.expense) !== 0 || Number(m.income) !== 0) ?? [];
@@ -170,8 +209,36 @@ function ExpenseCharts({ year, byCategory }: { year: string; byCategory?: Schema
     </div>
   );
   if (!bar && !pie) return null;
-  if (bar && pie) return <div className="grid grid--main">{bar}{pie}</div>;
-  return <>{bar || pie}</>;
+  const byMonth = rep.data && rep.data.categories.length > 0 && <CategoryMonths r={rep.data} onMonth={onMonth} />;
+  if (bar && pie) return <><div className="grid grid--main">{bar}{pie}</div>{byMonth}</>;
+  return <>{bar || pie}{byMonth}</>;
+}
+
+/** Kategori × ay kırılımı (A-BG-02): tutarlar rapordan gelir, burada hesap yapılmaz. Ay başlığı listeyi o aya süzer. */
+function CategoryMonths({ r, onMonth }: { r: Schemas["IncomeExpenseOut"]; onMonth: (m: number) => void }) {
+  const months = r.months.filter((m) => (m.categories ?? []).length > 0);
+  if (months.length === 0) return null;
+  return (
+    <details className="card">
+      <summary className="card__head" style={{ cursor: "pointer" }}>
+        <span className="card__icon card__icon--accent"><Tag aria-hidden="true" /></span>
+        <span className="card__title">Aylık kategori kırılımı</span>
+        <span className="card__meta ml-auto">{r.year} · {months.length} ay</span>
+      </summary>
+      <div className="card__body card__body--flush"><div className="table-wrap"><table className="data">
+        <caption className="visually-hidden">{r.year} giderleri, kategori ve aya göre</caption>
+        <thead><tr><th scope="col">Kategori</th>{months.map((m) => <th key={m.month} scope="col" className="right"><button className="linkish" type="button" aria-label={`${MONTHS[m.month - 1]} giderlerini listele`} onClick={() => onMonth(m.month)}>{monthShort(m.month)}</button></th>)}<th scope="col" className="right">Yıl</th></tr></thead>
+        <tbody>{r.categories.map((c) => (
+          <tr key={c.category_id}>
+            <td className="cell-main">{c.name}</td>
+            {months.map((m) => { const x = m.categories?.find((k) => k.category_id === c.category_id); return <td key={m.month} className="right nowrap">{x ? <Money value={x.amount} /> : <span className="muted">—</span>}</td>; })}
+            <td className="right nowrap strong"><Money value={c.amount} /></td>
+          </tr>
+        ))}</tbody>
+        <tfoot><tr><td>Toplam</td>{months.map((m) => <td key={m.month} className="right nowrap"><Money value={m.expense} /></td>)}<td className="right nowrap"><Money value={r.total_expense} /></td></tr></tfoot>
+      </table></div></div>
+    </details>
+  );
 }
 
 function ExpenseRow({ e, cat, canManage }: { e: Expense; cat: string; canManage: boolean }) {
@@ -186,7 +253,7 @@ function ExpenseRow({ e, cat, canManage }: { e: Expense; cat: string; canManage:
           <IconChip tone={e.is_reversal || e.is_reversed ? "muted" : e.is_paid ? "ok" : "warn"}><Inbox aria-hidden="true" /></IconChip>
           <div>
             <div className="cell-main">{e.description}</div>
-            <div className="cell-sub">{[e.vendor, e.document_number].filter(Boolean).join(" · ") || "—"}</div>
+            <div className="cell-sub">{[e.vendor, e.document_number].filter(Boolean).join(" · ") || "—"}{e.contract_id && <> · <Link to={`/s/${site.slug}/sozlesmeler/${e.contract_id}`}>Sözleşme</Link></>}</div>
           </div>
         </div>
       </td>

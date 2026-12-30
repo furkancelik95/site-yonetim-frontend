@@ -38,13 +38,31 @@ export function YapiPage() {
           <Kpi label="Hissesi eksik bölüm" icon={<PieChart aria-hidden="true" />} value={sum.data.units_shares_incomplete.length} tone={sum.data.units_shares_incomplete.length ? "warn" : "ok"} note={sum.data.units_shares_incomplete.length ? "toplam %100 değil" : "tamam"} />
         </div>
       )}
-      {sum.data?.land_share_mismatch && <Alert tone="warn" title="Arsa payları toplamı paydaya eşit değil">Toplam {sum.data.land_share_sum}, payda {sum.data.land_share_denominator}. Kayıt engellenmez; arsa payına göre dağıtılan giderler yanlış paylaşılır, bölümleri kontrol edin.</Alert>}
+      {sum.data?.land_share_mismatch && <Alert tone="warn" title="Arsa payları toplamı paydaya eşit değil">Toplam {sum.data.land_share_sum}, payda {sum.data.land_share_denominator}. Kayıt engellenmez; arsa payına göre dağıtılan giderler yanlış paylaşılır, aşağıdaki bölümleri kontrol edin.</Alert>}
+      {sum.data && sum.data.land_share_issue_count > 0 && <Alert tone="warn" title="Arsa payı kontrol edilecek bölümler"><LandShareIssues sum={sum.data} /></Alert>}
       <div className="tabs" role="tablist" aria-label="Yapı tanımları">
         {TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={s.sekme === k} onClick={() => set({ sekme: k })}>{l}</button>)}
       </div>
       {s.sekme === "tipler" ? <UnitTypes manage={manage} /> : s.sekme === "ortak" ? <CommonAreas manage={manage} /> : <Blocks manage={manage} />}
     </div>
   );
+}
+
+/** Arsa payı eksik ya da paydası siteninkinden farklı bölümler (A-ST-02); her biri bölüm kartına gider. */
+export function LandShareIssues({ sum }: { sum: StructureSummary }) {
+  const { site } = useSite();
+  const list = (issue: "missing" | "denominator_mismatch") => {
+    const items = sum.land_share_issues.filter((x) => x.issue === issue);
+    if (items.length === 0) return null;
+    return (
+      <div>
+        {issue === "missing" ? "Arsa payı girilmemiş: " : `Paydası farklı${sum.land_share_denominator ? ` (sitede ${sum.land_share_denominator})` : ""}: `}
+        {items.map((u, i) => <span key={u.id}>{i > 0 && ", "}<Link to={`/s/${site.slug}/daireler/${u.id}`}>{u.display_name}</Link>{issue === "denominator_mismatch" && ` (${u.land_share_numerator}/${u.land_share_denominator})`}</span>)}
+      </div>
+    );
+  };
+  const rest = sum.land_share_issue_count - sum.land_share_issues.length;
+  return <>{list("missing")}{list("denominator_mismatch")}{rest > 0 && <div>ve {rest} bölüm daha</div>}</>;
 }
 
 function Blocks({ manage }: { manage: boolean }) {

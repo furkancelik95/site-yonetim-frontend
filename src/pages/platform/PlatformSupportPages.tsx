@@ -6,7 +6,9 @@ import type { Schemas, Written } from "../../api/types";
 import { useToast } from "../../components/toast";
 import { Badge, ConfirmButton, Empty, ErrorState, Field, FormError, Kpi, Loading, PageHead, Segmented, SubmitButton, fieldError } from "../../components/ui";
 import { formatDateTime } from "../../lib/format";
-import { S_ST, T_CAT, T_PRI, T_ST_PLATFORM as T_ST, getItems, getTicketSummary, type Article, type Session, type Ticket } from "../site/SupportPages";
+import { PP, usePlatformCan } from "../../site/platformAccess";
+import { usePlatformMutation } from "../../api/platformHooks";
+import { S_ST, T_CAT, T_KIND, T_PRI, T_ST_PLATFORM as T_ST, getItems, getTicketSummary, type Article, type Session, type Ticket } from "../site/SupportPages";
 
 type Overview = Schemas["OverviewOut"];
 
@@ -15,7 +17,9 @@ export function PlatformSupportPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const [st, setSt] = useState("");
-  const t = useQuery({ queryKey: ["platform", "tickets", st], queryFn: () => getItems<Ticket>("/platform/support-tickets", { status: st || undefined }) });
+  const [kind, setKind] = useState("");
+  const [mine, setMine] = useState(false);
+  const t = useQuery({ queryKey: ["platform", "tickets", st, kind, mine], queryFn: () => getItems<Ticket>("/platform/support-tickets", { status: st || undefined, kind: kind || undefined, mine: mine ? "true" : undefined }) });
   const sessions = useQuery({ queryKey: ["platform", "sessions"], queryFn: () => getItems<Session>("/platform/support-sessions") });
   const ov = useQuery({ queryKey: ["platform", "overview", "all"], queryFn: () => get<Overview>("/platform/overview", { page: 1, page_size: 200 }) });
   const siteList = ov.data?.sites.items ?? [];
@@ -47,6 +51,8 @@ export function PlatformSupportPage() {
           </div>
           <div className="card__tools">
             <div className="field"><label className="field__label" htmlFor="pt-st">Durum</label><select id="pt-st" className="field__input" value={st} onChange={(e) => setSt(e.target.value)}><option value="">Tümü</option>{Object.entries(T_ST).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            <div className="field"><label className="field__label" htmlFor="pt-kind">Tür</label><select id="pt-kind" className="field__input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tümü</option>{Object.entries(T_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Bana atananlar</label>
           </div>
         </div>
         <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
@@ -92,8 +98,9 @@ function PTicket({ t }: { t: Ticket }) {
   const late = !t.first_response_at && t.sla.first_breached;
   return (
     <details className="card" style={{ borderColor: late ? "var(--danger-line)" : undefined }}>
-      <summary className="card__head" style={{ cursor: "pointer" }}><span className="card__title">{t.number} · {t.site_name} · {t.title}</span><span className="ml-auto row" style={{ gap: 4 }}><Badge tone={T_PRI[t.priority]![1]}>{T_PRI[t.priority]![0]}</Badge><Badge tone={T_ST[t.status]![1]}>{T_ST[t.status]![0]}</Badge>{late && <Badge tone="danger">İlk yanıt gecikti</Badge>}</span></summary>
+      <summary className="card__head" style={{ cursor: "pointer" }}><span className="card__title">{t.number} · {t.site_name} · {t.title}</span><span className="ml-auto row" style={{ gap: 4 }}><Badge>{T_KIND[t.kind] ?? t.kind_label}</Badge><Badge tone={T_PRI[t.priority]![1]}>{T_PRI[t.priority]![0]}</Badge><Badge tone={T_ST[t.status]![1]}>{T_ST[t.status]![0]}</Badge>{late && <Badge tone="danger">İlk yanıt gecikti</Badge>}</span></summary>
       <div className="card__body stack" style={{ gap: "var(--s-2)" }}>
+        <TicketAssignee t={t} />
         <div className="xs muted">{T_CAT[t.category]} · {t.created_by}, {formatDateTime(t.created_at)} · ekran {t.context.path} · sürüm {t.context.app_version} · iz {t.context.correlation_id} · ilk yanıt hedefi {formatDateTime(t.sla.first_due)}, çözüm hedefi {formatDateTime(t.sla.resolve_due)}</div>
         {t.messages.map((x, i) => <div key={i} className="small" style={{ background: x.side === "support" ? "var(--info-bg)" : "var(--bg-sunken)", borderRadius: 8, padding: "var(--s-2)" }}><strong>{x.by}</strong> · {formatDateTime(x.at)}<div style={{ whiteSpace: "pre-wrap" }}>{x.body}</div></div>)}
         {t.status !== "closed" && <>
@@ -106,6 +113,32 @@ function PTicket({ t }: { t: Ticket }) {
         </>}
       </div>
     </details>
+  );
+}
+
+/** Bilete bakan kişi (B-MF-03). Yeni bilet siteye atanmış personele kendiliğinden düşer; yetkili değiştirebilir. */
+function TicketAssignee({ t }: { t: Ticket }) {
+  const can = usePlatformCan();
+  // Ekip listesi ayrı izne bağlı; okuyamayan yalnız atanan kişinin adını görür
+  const editable = can(PP.assign) && can(PP.users) && t.status !== "closed";
+  const [open, setOpen] = useState(false);
+  const [userId, setUserId] = useState(t.assigned_to_id ?? "");
+  const users = useQuery({ queryKey: ["platform", "users", "all"], queryFn: () => getItems<Schemas["PlatformUserOut"]>("/platform/users"), enabled: editable && open });
+  const m = usePlatformMutation<Schemas["TicketAssignIn"], Ticket>("POST", `/support-tickets/${t.id}/assign`);
+  return (
+    <div className="row small" style={{ gap: "var(--s-2)", flexWrap: "wrap" }}>
+      <span>Atanan: <strong>{t.assigned_to_name ?? "Kimse"}</strong></span>
+      {editable && (
+        <ConfirmButton className="btn btn--ghost btn--sm" title={`${t.number} — kişi ata`} confirmLabel="Kaydet" confirmDisabled={userId === (t.assigned_to_id ?? "")}
+          onOpen={() => { setOpen(true); setUserId(t.assigned_to_id ?? ""); m.reset(); }}
+          body={users.isError ? <ErrorState error={users.error} /> : (
+            <Field label="Destek personeli" hint="Kişi bilet türüne bakmalı ve bu siteye atanmış olmalı." error={fieldError(m.error, "user_id")}>
+              {(p) => <select {...p} className="field__input" value={userId} disabled={!users.data} onChange={(e) => setUserId(e.target.value)}><option value="">Kimse</option>{(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name} ({u.role_name})</option>)}</select>}
+            </Field>
+          )}
+          onConfirm={() => m.mutateAsync({ user_id: userId || null })}>Değiştir</ConfirmButton>
+      )}
+    </div>
   );
 }
 

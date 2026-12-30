@@ -106,6 +106,13 @@ export function Alert({ tone, title, children }: { tone: Tone; title?: string; c
 export function FormError({ error }: { error: unknown }) {
   if (!error) return null;
   // Salt okunur erişimde (sakin olarak görüntüleme, destek oturumu) backend yazmayı 403 `read_only` ile reddeder
+  // Onay kuralı var ama onaylayacak kimse yok: işlem hiç açılmadı (409)
+  if (error instanceof ApiError && error.code === "no_eligible_approver") {
+    return <Alert tone="danger" title="İşlem onaya gönderilemedi: onaylayacak kimse yok">{error.message}</Alert>;
+  }
+  if (error instanceof ApiError && error.code === "site_inactive") {
+    return <Alert tone="warn" title="Site pasif">{error.message}</Alert>;
+  }
   if (error instanceof ApiError && error.code === "read_only") {
     return (
       <Alert tone="warn" title="Salt okunur görünüm">
@@ -441,10 +448,18 @@ export function ConfirmButton({
   className = "btn",
   disabled,
   label,
+  confirmDisabled,
+  onOpen,
+  onClose,
   onConfirm,
 }: {
   children: ReactNode;
   title: string;
+  /** Ön koşul sağlanana dek onay düğmesi kapalı (ör. ad yazarak onaylama) */
+  confirmDisabled?: boolean;
+  /** Pencere açılırken / kapanınca (ön kontrolü o an okumak, alanları sıfırlamak için) */
+  onOpen?: () => void;
+  onClose?: () => void;
   /** Yalnız simgeli düğmede ekran okuyucu adı ve ipucu (title) */
   label?: string;
   body: ReactNode;
@@ -473,10 +488,10 @@ export function ConfirmButton({
 
   return (
     <>
-      <button type="button" className={className} disabled={disabled} aria-label={label} title={label} onClick={() => ref.current?.showModal()}>
+      <button type="button" className={className} disabled={disabled} aria-label={label} title={label} onClick={() => { onOpen?.(); ref.current?.showModal(); }}>
         {children}
       </button>
-      <dialog ref={ref} className="dialog" aria-labelledby={undefined} onClose={() => setError(null)}>
+      <dialog ref={ref} className="dialog" aria-label={title} onClose={() => { setError(null); onClose?.(); }}>
         <div className="dialog__body">
           <h2 className="dialog__title">{title}</h2>
           <div className="small">{body}</div>
@@ -490,7 +505,7 @@ export function ConfirmButton({
             type="button"
             className={`btn ${danger ? "btn--danger" : "btn--primary"}`}
             onClick={confirm}
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             aria-busy={busy || undefined}
           >
             {busy && <span className="spinner" aria-hidden="true" />}

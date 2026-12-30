@@ -6,6 +6,7 @@ import type { Schemas } from "../../api/types";
 import { Alert, Badge, ConfirmButton, ErrorState, Kpi, Loading, PageHead } from "../../components/ui";
 import { formatDateTime } from "../../lib/format";
 import { useSite } from "../../site/SiteContext";
+import { setupUnitIssue } from "../../lib/labels";
 
 type Setup = Schemas["SetupOut"];
 
@@ -75,8 +76,8 @@ export function SetupPage() {
             <span className="card__meta ml-auto">{stepsDone}/{STEPS.length} adım</span>
           </div>
           <div className="card__body">
-            <ol className="steps" aria-label={`Kurulum ilerlemesi: ${STEPS.length} adımın ${stepsDone} tanesi tamam`}>
-              {STEPS.map(([t], i) => <li key={t} className={`steps__item${stepState[i]!.ok ? " steps__item--ok" : ""}${i === nextIdx ? " steps__item--current" : ""}`} aria-current={i === nextIdx ? "step" : undefined}><span className="visually-hidden">{t}: {stepState[i]!.ok ? "tamam" : "eksik"}</span></li>)}
+            <ol className="stepbar" aria-label={`Kurulum ilerlemesi: ${STEPS.length} adımın ${stepsDone} tanesi tamam`}>
+              {STEPS.map(([t], i) => <li key={t} className={`stepbar__item${stepState[i]!.ok ? " stepbar__item--ok" : ""}${i === nextIdx ? " stepbar__item--current" : ""}`} aria-current={i === nextIdx ? "step" : undefined}><span className="visually-hidden">{t}: {stepState[i]!.ok ? "tamam" : "eksik"}</span></li>)}
             </ol>
             <ol className="setup-steps">{STEPS.map(([t, d, link, subs], i) => (
               <li key={t} aria-current={i === nextIdx ? "step" : undefined}>
@@ -115,6 +116,11 @@ export function SetupPage() {
                 <div className="checklist__main">
                   <div><span className="strong">{c.label}</span>{!c.required && <span className="small muted"> · isteğe bağlı</span>}<span className="visually-hidden">{c.ok ? " — tamam" : " — eksik"}</span></div>
                   <div className="small muted">{c.detail}</div>
+                  {!!c.units?.length && (
+                    <div className="row small" style={{ gap: "var(--s-2)", marginTop: "var(--s-1)" }}>
+                      {c.units.map((u) => <Link key={`${u.id}-${u.issue}`} className="btn btn--sm" to={`${base}/daireler/${u.id}`}>{u.display_name}<span className="muted"> · {setupUnitIssue(u.issue)}</span></Link>)}
+                    </div>
+                  )}
                 </div>
                 {c.key === "opening" && !c.ok && <OpeningReconciled />}
                 {c.link && !c.ok && <Link className="btn btn--sm" to={`${base}/${c.link}`}>Git</Link>}

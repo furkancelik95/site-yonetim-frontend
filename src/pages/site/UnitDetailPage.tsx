@@ -66,7 +66,7 @@ export function UnitDetailPage() {
         actions={<>
           <Link className="btn" to={`${base}/daireler`}>Daireler</Link>
           {shows(M.requests, P.requestsCreate) && <Link className="btn" to={`${base}/talepler`}>Talep aç</Link>}
-          {can(P.paymentRecord) && <Link className="btn" to={`${base}/tahsilat`}>Tahsilat kaydet</Link>}
+          {can(P.paymentRecord) && <Link className="btn" to="tahsilat">Tahsilat kaydet</Link>}
           {manage && <button className="btn" type="button" aria-expanded={panel === "edit"} onClick={() => toggle("edit")}><Pencil aria-hidden="true" /> Düzenle</button>}
           {manage && <button className="btn btn--primary" type="button" aria-expanded={panel === "transfer"} onClick={() => toggle("transfer")}><ArrowLeftRight aria-hidden="true" /> Satış / veraset</button>}
         </>}
@@ -77,7 +77,7 @@ export function UnitDetailPage() {
           {ov.data.balance != null && <Kpi label="Bakiye" icon={<Wallet aria-hidden="true" />} tone={Number(ov.data.balance) > 0.005 ? "danger" : "ok"} value={<Money value={ov.data.balance} tone="balance" />} note={Number(ov.data.balance) > 0.005 ? "Borç" : Number(ov.data.balance) < -0.005 ? "Alacak" : "Borç yok"} />}
           <Kpi label="Malik hissesi" icon={<Percent aria-hidden="true" />} value={`%${Number(ov.data.share_total).toLocaleString("tr-TR")}`} tone={shareOff ? "warn" : "ok"} note={shareOff ? "Toplam %100 olmalı" : "Tam"} />
           <Kpi label="Araç" icon={<Car aria-hidden="true" />} value={ov.data.vehicles} note="kayıtlı plaka" />
-          <Kpi label="Hane üyesi" icon={<Users aria-hidden="true" />} value={ov.data.household} note="aile bireyi, yardımcı" />
+          <Kpi label="Hane üyesi" icon={<Users aria-hidden="true" />} value={ov.data.household} note="kiracı, oturan ve aile" />
           {security && <Kpi label="Bekleyen kargo" icon={<Package aria-hidden="true" />} value={ov.data.packages_waiting} tone={ov.data.packages_waiting ? "accent" : undefined} note="güvenlikte" />}
         </div>
       )}
@@ -139,14 +139,15 @@ function PeopleTab({ u, manage }: { u: Unit; manage: boolean }) {
             <PartyTable parties={planned} unitId={u.id} canManage={false} />
           </div>
         )}
-        {past.length > 0 && <details className="card__foot"><summary className="small">Geçmiş ({past.length})</summary><PartyTable parties={past} unitId={u.id} canManage={false} /></details>}
+        {past.length > 0 && <details className="card__foot"><summary className="small">Geçmiş ({past.length})</summary><PartyTable parties={past} unitId={u.id} canManage={manage} action="reinstate" /></details>}
       </div>
       {can(P.peopleManage) && <HouseholdCard unitId={u.id} />}
     </>
   );
 }
 
-function PartyTable({ parties, unitId, canManage }: { parties: Party[]; unitId: string; canManage: boolean }) {
+function PartyTable({ parties, unitId, canManage, action = "end" }: { parties: Party[]; unitId: string; canManage: boolean; action?: "end" | "reinstate" }) {
+  const { site, can } = useSite();
   if (parties.length === 0) return <p className="small muted" style={{ padding: "var(--s-4)", margin: 0 }}>Kayıtlı kişi yok.</p>;
   return (
     <div className="table-wrap"><table className="data">
@@ -156,12 +157,12 @@ function PartyTable({ parties, unitId, canManage }: { parties: Party[]; unitId: 
         const RoleIcon = ROLE_ICON[p.role] ?? User;
         return (
         <tr key={p.id}>
-          <td><div className="cell-person"><Avatar name={p.person.full_name} size="sm" soft /><span className="cell-main">{p.person.full_name}</span></div></td>
+          <td><div className="cell-person"><Avatar name={p.person.full_name} size="sm" soft />{can(P.peopleRead) ? <Link className="cell-main" to={`/s/${site.slug}/kisiler/${p.person.id}`}>{p.person.full_name}</Link> : <span className="cell-main">{p.person.full_name}</span>}</div></td>
           <td><div className="cell-chip"><IconChip><RoleIcon /></IconChip><span>{partyRole(p.role)}{p.role === "owner" && p.share_percent && p.share_percent !== "100.00" && <span className="small muted"> · %{p.share_percent}</span>}</span></div></td>
           <td><MaskedContact personId={p.person.id} phone={p.person.phone} email={p.person.email} /></td>
           <td className="small nowrap">{formatDate(p.start_date)}</td>
           <td className="small nowrap">{formatDate(p.end_date)}</td>
-          {canManage && <td className="right"><EndPartyButton unitId={unitId} party={p} /></td>}
+          {canManage && <td className="right">{action === "end" && !p.end_date ? <EndPartyButton unitId={unitId} party={p} /> : <ReinstatePartyButton unitId={unitId} party={p} />}</td>}
         </tr>
         );
       })}</tbody>
@@ -177,6 +178,22 @@ function EndPartyButton({ unitId, party }: { unitId: string; party: Party }) {
       body={<div className="stack" style={{ gap: "var(--s-3)" }}><p className="mb-0">Kayıt silinmez; geçmişte kalır. Bu tarihten sonraki tahakkuklar bu kişiye yazılmaz.</p><div className="field"><label className="field__label" htmlFor={`end-${party.id}`}>Bitiş tarihi</label><input id={`end-${party.id}`} className="field__input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div></div>}
       onConfirm={() => m.mutateAsync({ end_date: date })}>
       Sona erdir
+    </ConfirmButton>
+  );
+}
+
+/** Yanlışlıkla sona erdirilen ilişkiyi geri alma (A-KS-02): bitiş tarihi kalkar, kapanan cari hesap yeniden açılır. */
+function ReinstatePartyButton({ unitId, party }: { unitId: string; party: Party }) {
+  const toast = useToast();
+  const [reason, setReason] = useState("");
+  const m = useSiteMutation<{ reason: string | null }, Schemas["PartyReinstated"]>("POST", `/units/${unitId}/parties/${party.id}/reinstate`, {
+    onSuccess: (r) => { if (r?.charges_after_end > 0) toast(`Bitiş tarihinden sonra bu bölüme ${r.charges_after_end} tahakkuk yazılmış; bunlar değişmedi, borcun kime yazıldığını kontrol edin.`, "info"); },
+  });
+  return (
+    <ConfirmButton className="btn btn--sm" title={`${party.person.full_name} — ilişkiyi geri al`} confirmLabel="Geri al" onClose={() => setReason("")}
+      body={<div className="stack" style={{ gap: "var(--s-3)" }}><p className="mb-0">{formatDate(party.end_date)} bitiş tarihi kaldırılır; kişi yeniden güncel {partyRole(party.role).toLocaleLowerCase("tr-TR")} olur.</p><div className="field"><label className="field__label" htmlFor={`re-${party.id}`}>Gerekçe (isteğe bağlı)</label><input id={`re-${party.id}`} className="field__input" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} /></div></div>}
+      onConfirm={() => m.mutateAsync({ reason: reason.trim() || null })}>
+      Geri al
     </ConfirmButton>
   );
 }

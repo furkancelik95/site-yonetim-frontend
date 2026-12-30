@@ -135,30 +135,36 @@ function VehicleRow({ v, showUnit, manage, slug }: { v: Vehicle; showUnit: boole
   );
 }
 
-/** Kayıtlı aracı düzenleme (A-AR-01). Plaka ve sahip API'de değiştirilemiyor; yanlış plakada araç pasif yapılıp yenisi eklenir. */
+/** Kayıtlı aracı düzenleme (A-AR-01/02/03): plaka ve sahip de değişir. Yalnız değişen alan gönderilir. */
 function VehicleEditForm({ v, onDone }: { v: Vehicle; onDone: () => void }) {
-  const [f, setF] = useState({ brand_model: v.brand_model ?? "", color: v.color ?? "", valid_until: v.valid_until ?? "" });
+  const [f, setF] = useState({ brand_model: v.brand_model ?? "", color: v.color ?? "", valid_until: v.valid_until ?? "", plate: v.plate_display });
+  const [owner, setOwner] = useState(v.owner_person_id ?? "");
+  const [force, setForce] = useState(false);
   const m = useSiteMutation<Record<string, unknown>, Vehicle>("PATCH", `/vehicles/${v.id}`, { onSuccess: onDone });
+  const elsewhere = m.error instanceof ApiError && m.error.code === "plate_active_elsewhere";
   function submit(e: FormEvent) {
     e.preventDefault();
-    m.mutate({ brand_model: f.brand_model.trim() || null, color: f.color.trim() || null, ...(v.kind === "guest" ? { valid_until: f.valid_until || null } : {}) });
+    const plate = f.plate.replace(/\s/g, "");
+    m.mutate({ ...(plate !== v.plate_display.replace(/\s/g, "") ? { plate, force } : {}), ...(owner !== (v.owner_person_id ?? "") ? { owner_person_id: owner || null } : {}), brand_model: f.brand_model.trim() || null, color: f.color.trim() || null, ...(v.kind === "guest" ? { valid_until: f.valid_until || null } : {}) });
   }
   return (
     <form className="stack subcard" style={{ gap: "var(--s-3)", margin: "var(--s-2) var(--s-3)" }} onSubmit={submit} noValidate>
       <FormError error={m.error} />
+      {elsewhere && <label className="check"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /><span>Plaka başka bölümde kayıtlı; inceledim, yine de kaydet</span></label>}
       <div className="grid grid--kpi">
+        <Field label="Plaka" required error={fieldError(m.error, "plate")}>{(p) => <input {...p} className="field__input mono" autoComplete="off" value={f.plate} onChange={(e) => { setForce(false); setF((x) => ({ ...x, plate: plateInput(e.target.value) })); }} />}</Field>
+        <OwnerSelect unitId={v.unit_id} value={owner} onChange={setOwner} error={fieldError(m.error, "owner_person_id")} current={v.owner_person_id && v.owner_name ? { id: v.owner_person_id, name: v.owner_name } : undefined} />
         <Field label="Marka / model" error={fieldError(m.error, "brand_model")}>{(p) => <input {...p} className="field__input" maxLength={60} value={f.brand_model} onChange={(e) => setF((x) => ({ ...x, brand_model: e.target.value }))} />}</Field>
         <Field label="Renk" error={fieldError(m.error, "color")}>{(p) => <input {...p} className="field__input" maxLength={30} value={f.color} onChange={(e) => setF((x) => ({ ...x, color: e.target.value }))} />}</Field>
         {v.kind === "guest" && <Field label="Geçerlilik" error={fieldError(m.error, "valid_until")}>{(p) => <input {...p} className="field__input" type="date" min={todayIso()} value={f.valid_until} onChange={(e) => setF((x) => ({ ...x, valid_until: e.target.value }))} />}</Field>}
       </div>
-      <p className="small muted mb-0">Plaka değiştirilemez: yanlış girildiyse aracı pasif yapıp doğru plakayla yeniden ekleyin.</p>
-      <div className="row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending}>Kaydet</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
+      <div className="row" style={{ gap: "var(--s-2)" }}><SubmitButton busy={m.isPending} disabled={!f.plate.trim()}>Kaydet</SubmitButton><button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button></div>
     </form>
   );
 }
 
 /** Aracın sahibi bölümün güncel kişilerinden seçilir; malik de seçilebilir (A-AR-02/03). Boş: sistem kiracı/oturan/malik sırasıyla atar. */
-function OwnerSelect({ unitId, value, onChange, error }: { unitId: string; value: string; onChange: (id: string) => void; error?: string }) {
+function OwnerSelect({ unitId, value, onChange, error, current }: { unitId: string; value: string; onChange: (id: string) => void; error?: string; current?: { id: string; name: string } }) {
   const u = useSiteGet<Schemas["UnitDetail"]>(`/units/${unitId}`);
   const people = (u.data?.parties ?? []).filter((p) => p.is_current);
   return (
@@ -166,6 +172,8 @@ function OwnerSelect({ unitId, value, onChange, error }: { unitId: string; value
       {(p) => (
         <select {...p} className="field__input" value={value} onChange={(e) => onChange(e.target.value)} disabled={u.isPending}>
           <option value="">Otomatik</option>
+          {/* Kayıtlı sahip bölümden ayrılmış olabilir; seçim sessizce değişmesin */}
+          {current && !people.some((x) => x.person.id === current.id) && <option value={current.id}>{current.name}{u.data ? " (bölümde güncel değil)" : ""}</option>}
           {people.map((x) => <option key={x.id} value={x.person.id}>{x.person.full_name} ({partyRole(x.role)})</option>)}
         </select>
       )}

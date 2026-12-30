@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Inbox } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
+import { VendorField, type VendorValue } from "../../components/VendorField";
 import type { CashAccounts, Schemas } from "../../api/types";
 import { Field, FormError, PageHead, SubmitButton, fieldError } from "../../components/ui";
 import { parseMoneyInput, todayIso } from "../../lib/format";
@@ -20,7 +21,10 @@ export function NewExpensePage() {
   const cats = useSiteGet<Category[]>("/expense-categories");
   const cash = useSiteGet<CashAccounts>("/cash-accounts");
   const accounts = cash.data?.items.filter((c) => c.is_active) ?? [];
-  const [f, setF] = useState({ expense_category_id: "", description: "", amount: "", date: todayIso(), vendor: "", document_number: "", note: "", paid: false, paid_on: todayIso(), cash_account_id: "" });
+  const [f, setF] = useState({ expense_category_id: "", description: "", amount: "", date: todayIso(), contract_id: "", document_number: "", note: "", paid: false, paid_on: todayIso(), cash_account_id: "" });
+  const [vendor, setVendor] = useState<VendorValue>({ id: null, name: "" });
+  const contracts = useSiteGet<Schemas["ContractOut"][]>("/contracts");
+  const contract = contracts.data?.find((c) => c.id === f.contract_id);
   const [file, setFile] = useState<File | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const m = useSiteMutation<FormData, Schemas["ExpenseOut"]>("POST", "/expenses", { form: true, money: true, onSuccess: () => navigate(`/s/${site.slug}/giderler`) });
@@ -44,7 +48,9 @@ export function NewExpensePage() {
     fd.set("description", f.description.trim());
     fd.set("amount", amount!);
     fd.set("date", f.date);
-    if (f.vendor.trim()) fd.set("vendor", f.vendor.trim());
+    if (f.contract_id) fd.set("contract_id", f.contract_id);
+    if (vendor.id) fd.set("vendor_id", vendor.id);
+    else if (vendor.name.trim()) fd.set("vendor", vendor.name.trim());
     if (f.document_number.trim()) fd.set("document_number", f.document_number.trim());
     if (f.note.trim()) fd.set("note", f.note.trim());
     fd.set("paid", String(f.paid));
@@ -84,9 +90,21 @@ export function NewExpensePage() {
             <Field label="Tutar (₺)" required error={err("amount")}>
               {(p) => <input {...p} className="field__input num" inputMode="decimal" value={f.amount} onChange={up("amount")} />}
             </Field>
-            <Field label="Firma / tedarikçi">
-              {(p) => <input {...p} className="field__input" value={f.vendor} onChange={up("vendor")} />}
-            </Field>
+            <VendorField label="Firma / tedarikçi" value={vendor} onChange={setVendor} error={err("vendor_id") ?? err("vendor")} />
+            {contracts.data && contracts.data.length > 0 && (
+              <Field label="Sözleşme" error={err("contract_id")} hint={contract && !contract.vendor_id ? "Bu sözleşme tedarikçi kartına bağlı değil." : "İsteğe bağlı; seçilirse gider o sözleşmenin altında da görünür."}>
+                {(p) => (
+                  <select {...p} className="field__input" value={f.contract_id} onChange={(e) => {
+                    up("contract_id")(e);
+                    const c = contracts.data.find((x) => x.id === e.target.value);
+                    if (c) setVendor({ id: c.vendor_id ?? null, name: c.vendor });
+                  }}>
+                    <option value="">Sözleşmeye bağlı değil</option>
+                    {contracts.data.map((c) => <option key={c.id} value={c.id}>{c.vendor} — {c.subject}</option>)}
+                  </select>
+                )}
+              </Field>
+            )}
             <Field label="Fatura / belge no">
               {(p) => <input {...p} className="field__input" value={f.document_number} onChange={up("document_number")} />}
             </Field>

@@ -1,3 +1,4 @@
+import { ExcelButton } from "../../components/ExcelButton";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import Decimal from "decimal.js";
@@ -295,6 +296,7 @@ export function ResidentAnnouncementPage() {
 
 export function ResidentStatementPage() {
   useDocumentTitle("Borcum");
+  const { site } = useSite();
   const home = useSiteGet<Home>("/resident/home");
   const [account, setAccount] = useState("");
   const [page, setPage] = useState(1);
@@ -340,7 +342,10 @@ export function ResidentStatementPage() {
           )}
 
           <div>
-            <div className="section-title">Hareketler</div>
+            <div className="r-section__head">
+              <div className="section-title">Hareketler</div>
+              <ExcelButton path={`/sites/${site.slug}/accounts/${accountId}/statement/export.pdf`} fileName={`ekstre-${q.data.account.reference_code}.pdf`} label="PDF ekstre" pdf />
+            </div>
             <div className="card">
               <div className="card__body card__body--flush">
                 {q.data.entries.items.length === 0 ? (

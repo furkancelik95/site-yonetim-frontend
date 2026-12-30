@@ -12,6 +12,7 @@ import { formatDate, formatDateTime, formatDecimal, formatMoney, parseMoneyInput
 import { useUrlState } from "../../lib/hooks";
 import { importStatus, importType, unitUsage } from "../../lib/labels";
 import { useSite } from "../../site/SiteContext";
+import { LandShareNote } from "./UnitTablePage";
 
 type Preview = Schemas["ImportPreviewOut"];
 type Result = Schemas["ImportResultOut"];
@@ -80,11 +81,14 @@ function UnitsImport() {
   const [file, setFile] = useState<File | null>(null);
   const [fileErr, setFileErr] = useState<string>();
   const [result, setResult] = useState<Result | null>(null);
+  // Var olan bölümü güncelle (C-06): seçim önizlemeyle saklanır, onay aynı seçimle yazar
+  const [update, setUpdate] = useState(false);
   const upload = useMutation({
-    mutationFn: (f: File) => { const fd = new FormData(); fd.set("file", f); return api<Preview>("POST", `/sites/${site.slug}/imports/units`, { form: fd }); },
+    mutationFn: (f: File) => { const fd = new FormData(); fd.set("file", f); fd.set("update_existing", String(update)); return api<Preview>("POST", `/sites/${site.slug}/imports/units`, { form: fd }); },
     onSuccess: () => setResult(null),
   });
   const preview = upload.data;
+  const writable = preview ? preview.new_count + (preview.update_count ?? 0) : 0;
   const confirm = useMutation({
     mutationFn: (id: string) => api<Written<Result>>("POST", `/sites/${site.slug}/imports/units/${id}/confirm`),
     onSuccess: (res) => { toast(res.message); setResult(res.data); upload.reset(); setFile(null); qc.invalidateQueries({ queryKey: ["site", site.slug] }); },
@@ -100,13 +104,15 @@ function UnitsImport() {
   return (
     <>
       <div className="row row--between" style={{ gap: "var(--s-2)" }}>
-        <p className="small muted mb-0">Blok, bölüm, malik ve kiracı tek dosyada. Var olan bölümler değiştirilmez, atlanır.</p>
+        <p className="small muted mb-0">Blok, bölüm, malik ve kiracı tek dosyada. Aynı işi Excel'siz yapmak için <Link to={`/s/${site.slug}/daireler/tablo`}>tablo modunu</Link> kullanın.</p>
         <ExcelButton path={`/sites/${site.slug}/imports/units/template.xlsx`} fileName="daire-aktarim-sablonu.xlsx" label="Şablonu indir" />
       </div>
       {result && (
         <Alert tone="ok" title="Aktarım tamamlandı">
           {result.created_units} bölüm, {result.created_people} kişi, {result.created_accounts} cari hesap oluşturuldu
           {result.created_blocks > 0 && `, ${result.created_blocks} blok`}{result.created_unit_types > 0 && `, ${result.created_unit_types} daire tipi`}.
+          {(result.updated_units ?? 0) > 0 && <> {result.updated_units} kayıtlı bölüm güncellendi.</>}
+          {(result.conflicts?.length ?? 0) > 0 && <> Malik ya da kiracısı farklı olduğu için kişisi değiştirilmeyenler: {result.conflicts!.join(", ")}.</>}
           {result.skipped.length > 0 && <> Atlanan: {result.skipped.join(", ")}.</>} <Link to={`/s/${site.slug}/daireler`}>Dairelere git</Link>
         </Alert>
       )}
@@ -119,6 +125,8 @@ function UnitsImport() {
             <span className="field__hint" id="imp-hint">.xlsx, en fazla 5 MB.</span>
             {fileErr && <span className="field__error" role="alert">{fileErr}</span>}
           </div>
+          <label className="check"><input type="checkbox" checked={update} onChange={(e) => { setUpdate(e.target.checked); upload.reset(); }} /><span>Var olan bölümleri güncelle</span></label>
+          <p className="small muted mb-0">{update ? "Dosyadaki dolu hücreler kayıtlı bölüme yazılır; boş hücre kayıtlı bilgiyi silmez. Malik adı ve soyadı her satırda yazılı olmalı. Kayıtlı malik ya da kiracı başka biriyse kişi değiştirilmez." : "Kapalıyken sitede kayıtlı bölümler değiştirilmez, atlanır."}</p>
         </div>
         <div className="card__foot"><SubmitButton busy={upload.isPending} className="btn" disabled={!file}>Önizle</SubmitButton></div>
       </form>
@@ -126,10 +134,11 @@ function UnitsImport() {
         <>
           <div className="grid grid--kpi">
             <Kpi label="Satır" icon={<Rows3 aria-hidden="true" />} value={preview.total_rows} note="dosyada" />
-            <Kpi label="Aktarılacak" icon={<CheckCircle2 aria-hidden="true" />} tone="ok" value={preview.importable_count} note={`${preview.new_count} yeni · ${preview.existing_count} zaten var`} />
+            <Kpi label="Aktarılacak" icon={<CheckCircle2 aria-hidden="true" />} tone="ok" value={preview.importable_count} note={preview.update_existing ? `${preview.new_count} yeni · ${preview.update_count ?? 0} güncellenecek` : `${preview.new_count} yeni · ${preview.existing_count} zaten var`} />
             <Kpi label="Hata" icon={<AlertTriangle aria-hidden="true" />} tone={preview.error_count > 0 ? "danger" : undefined} value={preview.error_count} note="aktarılmaz" />
             <Kpi label="Uyarı" icon={<AlertCircle aria-hidden="true" />} tone={preview.warning_count > 0 ? "warn" : undefined} value={preview.warning_count} note="aktarılır, kontrol edin" />
           </div>
+          {preview.land_share && <LandShareNote ls={preview.land_share} />}
           <Issues issues={preview.issues} />
           {preview.person_merges.length > 0 && (
             <div className="card">
@@ -160,15 +169,15 @@ function UnitsImport() {
                   <td className="right num">{formatDecimal(r.gross_area)}</td>
                   <td className="small">{r.owner.first_name} {r.owner.last_name}</td>
                   <td className="small">{r.tenant ? `${r.tenant.first_name} ${r.tenant.last_name}` : "—"}</td>
-                  <td>{r.already_exists ? <Badge>Zaten var</Badge> : <Badge tone="ok">Yeni</Badge>}</td>
+                  <td>{r.action === "update" ? <><Badge tone="info">Güncellenecek</Badge>{(r.changes?.length ?? 0) > 0 && <div className="cell-sub">{r.changes!.join(", ")}</div>}</> : r.action === "unchanged" ? <Badge>Değişiklik yok</Badge> : r.already_exists ? <Badge>Atlanacak</Badge> : <Badge tone="ok">Yeni</Badge>}</td>
                 </tr>
               ))}</tbody>
             </table></div></div>
             <div className="card__foot row row--between">
               <span className="small muted">{preview.expires_at ? `Önizleme ${formatDateTime(preview.expires_at)} tarihine kadar geçerli.` : ""}</span>
-              {preview.import_id && preview.new_count > 0 ? (
-                <ConfirmButton className="btn btn--primary" title="Aktarımı onayla" confirmLabel="Aktar" body={`${preview.new_count} yeni bölüm ve kişileri kaydedilecek. Hatalı satırlar atlanır.`} onConfirm={() => confirm.mutateAsync(preview.import_id!)}>{preview.new_count} bölümü aktar</ConfirmButton>
-              ) : <span className="small">Aktarılacak yeni bölüm yok.</span>}
+              {preview.import_id && writable > 0 ? (
+                <ConfirmButton className="btn btn--primary" title="Aktarımı onayla" confirmLabel="Aktar" body={`${preview.new_count} yeni bölüm ve kişileri kaydedilecek${preview.update_count ? `, ${preview.update_count} kayıtlı bölüm güncellenecek` : ""}. Hatalı satırlar atlanır; işlem 7 gün içinde geri alınabilir.`} onConfirm={() => confirm.mutateAsync(preview.import_id!)}>{writable} bölümü aktar</ConfirmButton>
+              ) : <span className="small">Aktarılacak bölüm yok.</span>}
             </div>
           </div>
         </>
