@@ -40,6 +40,7 @@ function L({ c: C }: { c: LazyExoticComponent<ComponentType> }) {
 
 const siteScreens: [string, string][] = [
   ["daireler", "UnitsPage"],
+  ["daireler/tablo", "UnitTablePage"],
   ["daireler/:unitId", "UnitDetailPage"],
   ["borclular", "DebtorsPage"],
   ["cari/:accountId", "LedgerPage"],
@@ -83,6 +84,7 @@ const siteScreens: [string, string][] = [
   // Yapı, Kişiler ve Kayıt paketi (servis istekleri 19–26)
   ["yapi", "YapiPage"],
   ["kisiler", "PeoplePage"],
+  ["kisiler/:personId", "PersonDetailPage"],
   ["araclar", "VehiclesPage"],
   ["kayit-afisi", "QrPosterPage"],
   ["ayarlar/ozel-alanlar", "CustomFieldsPage"],

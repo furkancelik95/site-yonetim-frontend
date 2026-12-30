@@ -319,3 +319,25 @@ a.kpi--link .kpi__label::after { content: "›"; margin-left: auto; color: var(-
 @media (prefers-reduced-motion: reduce) { .steps__item { transition: none; } }
 .text-ok { color: var(--ok-solid); }
 .text-danger { color: var(--danger-solid); }
+
+/* --- Tablo modu (C-19): elektronik tablo gibi giriş ------------------------------------ */
+.sheet-grid { max-height: min(70vh, 44rem); overflow: auto; border-block: 1px solid var(--line); }
+.sheet-grid table.data { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; }
+.sheet-grid table.data th { padding: var(--s-2) var(--s-3); }
+.sheet-grid table.data thead tr:first-child th { z-index: 3; height: 34px; }
+.sheet-grid table.data thead tr:nth-child(2) th { top: 34px; z-index: 2; }
+.sheet-grid table.data td { padding: 0; border-right: 1px solid var(--line); }
+.sheet-grid .field__input { width: 100%; border-color: transparent; border-radius: 0; background: transparent; font-size: .9375rem; padding: 0 var(--s-3); }
+.sheet-grid .field__input:focus { background: var(--bg); position: relative; }
+.sheet-grid .field__input[aria-invalid="true"] { background: var(--danger-bg); border-color: var(--danger-solid); }
+.sheet-grid .field__input.is-warn { background: var(--warn-bg); }
+.sheet-grid table.data th.sheet-grid__no { left: 0; z-index: 2; min-width: 4.5rem; border-right: 1px solid var(--line-strong); letter-spacing: 0; text-transform: none; }
+.sheet-grid table.data tbody th.sheet-grid__no { top: auto; z-index: 1; font-size: .8125rem; }
+.sheet-grid table.data tbody th.sheet-grid__no .badge { margin-left: var(--s-2); }
+.sheet-grid table.data thead th.sheet-grid__no { z-index: 4; }
+@media (pointer: coarse) { .sheet-grid .field__input { font-size: 1rem; } }
+.card__body--flush .sheet-grid { border-radius: 0; }
+@media (max-width: 640px) {
+  .sheet-grid table.data tbody th.sheet-grid__no { white-space: normal; min-width: 0; padding: var(--s-1) var(--s-2); }
+  .sheet-grid table.data tbody th.sheet-grid__no .badge { display: table; margin: 2px 0 0; padding-inline: 6px; font-size: .6875rem; }
+}

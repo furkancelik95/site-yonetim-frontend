@@ -27,6 +27,8 @@ export { InventoryPage } from "./InventoryPage";
 export { StaffPage } from "./StaffPage";
 export { UnitDetailPage } from "./UnitDetailPage";
 export { UnitsPage } from "./UnitsPage";
+export { UnitTablePage } from "./UnitTablePage";
+export { PersonDetailPage } from "./PersonDetailPage";
 export { ClearanceCertificatePage, ReceiptPage } from "./DocumentPages";
 export { RequestBoardPage } from "./RequestBoardPage";
 export { BankImportPage } from "./BankImportPage";
