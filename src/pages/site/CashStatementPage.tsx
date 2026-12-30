@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowDownToLine, ArrowUpFromLine, CalendarDays, Plus, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, CalendarDays, Pencil, Plus, Wallet } from "lucide-react";
 import { useSiteGet, useSiteMutation } from "../../api/hooks";
 import type { CashStatement, Schemas } from "../../api/types";
 import { CashDayCard } from "../../components/CashDayCard";
 import { ExcelButton } from "../../components/ExcelButton";
-import { Badge, ConfirmButton, ErrorState, Field, FormError, IconChip, Kpi, Loading, Money, PageHead, Pager, SubmitButton, fieldError } from "../../components/ui";
+import { Alert, Badge, ConfirmButton, ErrorState, Field, FormError, IconChip, Kpi, Loading, Money, PageHead, Pager, SubmitButton, fieldError } from "../../components/ui";
 import { formatDate, formatMoney, parseMoneyInput, todayIso } from "../../lib/format";
 import { useUrlState } from "../../lib/hooks";
 import { cashAccountKind, cashSource } from "../../lib/labels";
 import { P, useSite } from "../../site/SiteContext";
 
 type Movement = Schemas["MovementOut"];
+type Account = Schemas["CashAccountOut"];
 
 export function CashStatementPage() {
   const { accountId = "" } = useParams();
@@ -19,7 +20,8 @@ export function CashStatementPage() {
   const [s, set] = useUrlState({ from: "", to: "", page: "1" });
   const range = { from: s.from, to: s.to };
   const q = useSiteGet<CashStatement>(`/cash-accounts/${accountId}/statement`, { ...range, page: s.page, page_size: 100 });
-  const [adding, setAdding] = useState(false);
+  const [panel, setPanel] = useState<"movement" | "edit" | null>(null);
+  const toggle = (p: "movement" | "edit") => setPanel((x) => (x === p ? null : p));
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -35,7 +37,8 @@ export function CashStatementPage() {
           <>
             <Link className="btn" to={`/s/${site.slug}/kasa`}>Hesaplar</Link>
             <ExcelButton path={`/sites/${site.slug}/cash-accounts/${a.id}/statement/export.xlsx`} query={range} fileName={`${a.name}-ekstre.xlsx`} />
-            {can(P.cashManage) && a.is_active && <button className="btn btn--primary" type="button" aria-expanded={adding} onClick={() => setAdding((v) => !v)}><Plus aria-hidden="true" /> Elle hareket</button>}
+            {can(P.cashManage) && <button className="btn" type="button" aria-expanded={panel === "edit"} onClick={() => toggle("edit")}><Pencil aria-hidden="true" /> Hesabı düzenle</button>}
+            {can(P.cashManage) && a.is_active && <button className="btn btn--primary" type="button" aria-expanded={panel === "movement"} onClick={() => toggle("movement")}><Plus aria-hidden="true" /> Elle hareket</button>}
           </>
         }
       />
@@ -47,7 +50,14 @@ export function CashStatementPage() {
         <Kpi label="Dönem sonu" tone="accent" icon={<Wallet aria-hidden="true" />} small value={formatMoney(d.closing)} />
       </div>
 
-      {adding && <MovementForm accountId={a.id} onDone={() => setAdding(false)} />}
+      {can(P.cashManage) && a.kind === "bank" && a.is_active && !a.iban && panel !== "edit" && (
+        <Alert tone="warn" title="IBAN girilmemiş">
+          Sakinlerin gördüğü ödeme bilgisi ve kurulum listesi bu hesabın IBAN'ını kullanır.
+          <div className="mt-2"><button className="btn btn--sm" type="button" onClick={() => setPanel("edit")}>IBAN gir</button></div>
+        </Alert>
+      )}
+      {panel === "movement" && <MovementForm accountId={a.id} onDone={() => setPanel(null)} />}
+      {panel === "edit" && <EditAccountForm a={a} onDone={() => setPanel(null)} />}
       {a.kind === "cash" && <CashDayCard accountId={a.id} canManage={can(P.cashManage)} />}
 
       <div className="card">
@@ -117,6 +127,51 @@ export function CashStatementPage() {
       </div>
     </div>
   );
+}
+
+/** C-01: hesabın adı, banka bilgisi, notu ve aktifliği (PATCH /cash-accounts/{id}). Tür ve açılış tutarı değişmez. */
+function EditAccountForm({ a, onDone }: { a: Account; onDone: () => void }) {
+  const [f, setF] = useState({ name: a.name, bank_name: a.bank_name ?? "", iban: groupIban(a.iban ?? ""), note: a.note ?? "", is_active: a.is_active });
+  const m = useSiteMutation<Schemas["CashAccountPatch"], Account>("PATCH", `/cash-accounts/${a.id}`, { onSuccess: onDone });
+  const up = (k: "name" | "bank_name" | "note") => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    m.mutate({
+      name: f.name.trim(),
+      note: f.note.trim() || null,
+      is_active: f.is_active,
+      ...(a.kind === "bank" ? { bank_name: f.bank_name.trim() || null, iban: f.iban.replace(/\s/g, "") || null } : {}),
+    });
+  }
+  return (
+    <form className="card" onSubmit={submit} noValidate>
+      <div className="card__head"><span className="card__icon card__icon--accent"><Pencil aria-hidden="true" /></span><span className="card__title">Hesabı düzenle</span></div>
+      <div className="card__body stack" style={{ gap: "var(--s-3)" }}>
+        <FormError error={m.error} />
+        <div className="grid grid--kpi">
+          <Field label="Hesap adı" required error={fieldError(m.error, "name")}>{(p) => <input {...p} className="field__input" maxLength={120} value={f.name} onChange={up("name")} />}</Field>
+          {a.kind === "bank" && <Field label="Banka" error={fieldError(m.error, "bank_name")}>{(p) => <input {...p} className="field__input" value={f.bank_name} onChange={up("bank_name")} />}</Field>}
+          {a.kind === "bank" && (
+            <Field label="IBAN" hint="TR ile başlar, 26 karakter. Sakinin ödeme bilgisine de yansır." error={fieldError(m.error, "iban")}>
+              {(p) => <input {...p} className="field__input mono" autoComplete="off" value={f.iban} placeholder="TR00 0000 …" onChange={(e) => setF((x) => ({ ...x, iban: groupIban(e.target.value) }))} />}
+            </Field>
+          )}
+          <Field label="Not" error={fieldError(m.error, "note")}>{(p) => <input {...p} className="field__input" value={f.note} onChange={up("note")} />}</Field>
+        </div>
+        <label className="check"><input type="checkbox" checked={f.is_active} onChange={(e) => setF((x) => ({ ...x, is_active: e.target.checked }))} /> Hesap kullanımda</label>
+        {a.is_active && !f.is_active && <Alert tone="warn">Kapatılan hesaba yeni hareket girilemez. Bakiyesi sıfır olmayan hesap kapatılamaz.</Alert>}
+      </div>
+      <div className="card__foot row" style={{ gap: "var(--s-2)" }}>
+        <SubmitButton busy={m.isPending} disabled={!f.name.trim()}>Kaydet</SubmitButton>
+        <button className="btn btn--ghost" type="button" onClick={onDone}>Vazgeç</button>
+      </div>
+    </form>
+  );
+}
+
+/** IBAN'ı dörderli gruplar: "tr33 0006…" → "TR33 0006 …" (yalnız ASCII harf; Türkçe "İ" oluşmasın) */
+function groupIban(v: string): string {
+  return v.replace(/[^0-9A-Za-z]/g, "").toUpperCase().slice(0, 26).replace(/(.{4})(?=.)/g, "$1 ");
 }
 
 function MovementForm({ accountId, onDone }: { accountId: string; onDone: () => void }) {
